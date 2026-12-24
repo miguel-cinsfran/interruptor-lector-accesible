@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo_encendido">#0F2413</color>
+    <color name="fondo_apagado">#1E1E1E</color>
+    <color name="texto_encendido">#E8F5E9</color>
+    <color name="texto_apagado">#F5F5F5</color>
+    <color name="disco_encendido">#66BB6A</color>
+    <color name="disco_apagado">#9E9E9E</color>
+    <color name="control">#66BB6A</color>
+    <color name="pulgar">#A5D6A7</color>
+</resources>

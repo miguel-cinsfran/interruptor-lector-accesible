@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/fondo_apagado">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/margen">
+
+        <TextView
+            android:id="@+id/estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="@dimen/texto_estado"
+            android:accessibilityLiveRegion="polite" />
+
+        <Button
+            android:id="@+id/boton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/alto_boton"
+            android:layout_marginTop="@dimen/espacio"
+            android:textSize="@dimen/texto_boton"
+            android:text="@string/boton_encender" />
+
+        <Switch
+            android:id="@+id/gesto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/alto_control"
+            android:layout_marginTop="@dimen/espacio"
+            android:textSize="@dimen/texto_cuerpo"
+            android:text="@string/gesto_titulo"
+            android:trackTint="@color/control_gesto"
+            android:thumbTint="@color/pulgar_gesto" />
+
+        <TextView
+            android:id="@+id/explicacion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio_corto"
+            android:textSize="@dimen/texto_cuerpo"
+            android:text="@string/gesto_explicacion" />
+    </LinearLayout>
+</ScrollView>

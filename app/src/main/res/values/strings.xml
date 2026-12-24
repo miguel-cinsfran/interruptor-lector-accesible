@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Interruptor de lector</string>
+    <string name="estado_encendido">%1$s está encendido.</string>
+    <string name="estado_apagado">%1$s está apagado.</string>
+    <string name="sin_lector">No hay ningún lector de pantalla instalado.</string>
+    <string name="sin_permiso">Falta dar el permiso desde la PC.</string>
+    <string name="no_se_pudo">No se pudo cambiar.</string>
+    <string name="boton_apagar">Apagar</string>
+    <string name="boton_encender">Encender</string>
+    <string name="gesto_titulo">Gesto con las teclas de volumen</string>
+    <string name="gesto_explicacion">Aprieta las dos teclas de volumen a la vez, tres veces seguidas.</string>
+    <string name="voz_encendido">Lector encendido</string>
+    <string name="voz_apagado">Lector apagado</string>
+    <string name="voz_fallo">No se pudo cambiar el lector</string>
+</resources>
