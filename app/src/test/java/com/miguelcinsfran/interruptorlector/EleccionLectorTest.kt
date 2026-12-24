@@ -48,6 +48,58 @@ class EleccionLectorTest {
     }
 
     @Test
+    fun elElegidoMandaSobreElUltimoVisto() {
+        val elegido = EleccionLector.elegir(
+            listOf(primero, segundo), emptyList(), primero.componente, segundo.componente,
+        )
+        assertEquals(segundo, elegido)
+    }
+
+    @Test
+    fun siElElegidoYaNoEstaInstaladoVuelveALaReglaDeHoy() {
+        val ausente = "paq.otro/.Servicio"
+        assertEquals(
+            segundo,
+            EleccionLector.elegir(
+                listOf(primero, segundo), listOf(segundo.componente), primero.componente, ausente,
+            ),
+        )
+        assertEquals(
+            primero,
+            EleccionLector.elegir(
+                listOf(primero, segundo), emptyList(), primero.componente, ausente,
+            ),
+        )
+    }
+
+    @Test
+    fun otroLectorEncendidoConUnoElegidoDistinto() {
+        val instalados = listOf(primero, segundo)
+        assertEquals(
+            segundo,
+            EleccionLector.elegir(
+                instalados, listOf(primero.componente), null, segundo.componente,
+            ),
+        )
+        assertEquals(
+            primero,
+            EleccionLector.enUso(
+                instalados, listOf(primero.componente), null, segundo.componente,
+            ),
+        )
+    }
+
+    @Test
+    fun sinEleccionSigueLaReglaDeHoy() {
+        assertEquals(
+            segundo,
+            EleccionLector.elegir(
+                listOf(primero, segundo), listOf(segundo.componente), primero.componente, null,
+            ),
+        )
+    }
+
+    @Test
     fun descartaLosServiciosDeEstaApp() {
         val elegido = EleccionLector.elegir(
             listOf(propio, primero), listOf(propio.componente), propio.componente

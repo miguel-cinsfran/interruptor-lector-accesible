@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Interruptor de lector</string>
+    <string name="app_name">Interruptor de lector accesible</string>
     <string name="estado_encendido">%1$s está encendido.</string>
     <string name="estado_apagado">%1$s está apagado.</string>
     <string name="sin_lector">No hay ningún lector de pantalla instalado.</string>
@@ -11,4 +11,8 @@
     <string name="gesto_titulo">Gesto con las teclas de volumen</string>
     <string name="gesto_explicacion">Mantén apretadas las dos teclas de volumen durante un segundo. Mientras está activado, reemplaza al atajo de accesibilidad de Android.</string>
     <string name="voz_fallo">No se pudo cambiar el lector</string>
+    <string name="tab_inicio">Inicio</string>
+    <string name="tab_configuracion">Configuración</string>
+    <string name="rol_pestana">pestaña</string>
+    <string name="titulo_lector">Lector que se enciende</string>
 </resources>

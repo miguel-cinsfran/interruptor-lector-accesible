@@ -274,6 +274,71 @@ class ContrasteTest {
     }
 
     @Test
+    fun barraContrastaEnLosCuatroFondos() {
+        val diseno = File(raiz(), "app/src/main/res/layout/activity_main.xml").readText()
+        val raizTag = Regex("""<[A-Za-z]+[^>]*android:id="@\+id/raiz"[^>]*>""")
+            .find(diseno)?.groupValues[0] ?: ""
+        assertTrue("falta la raíz", raizTag.isNotEmpty())
+        assertFalse("la raíz no lleva color propio", "android:background" in raizTag)
+        val despuesDeRaiz = diseno.substring(
+            diseno.indexOf(raizTag) + raizTag.length,
+            diseno.indexOf("""android:id="@+id/barra""""),
+        )
+        assertTrue(
+            "FondoEstado va directamente detrás de todo",
+            Regex("""^\s*<com\.miguelcinsfran\.interruptorlector\.FondoEstado""")
+                .containsMatchIn(despuesDeRaiz),
+        )
+        val fondoTag = Regex("""<com\.miguelcinsfran\.interruptorlector\.FondoEstado[^>]*>""")
+            .find(diseno)?.groupValues[0] ?: ""
+        assertTrue(
+            "FondoEstado cubre toda la pantalla",
+            """android:layout_width="match_parent"""" in fondoTag &&
+                """android:layout_height="match_parent"""" in fondoTag,
+        )
+        assertTrue(
+            "FondoEstado va detrás de la barra",
+            diseno.indexOf("FondoEstado") < diseno.indexOf("""android:id="@+id/barra""""),
+        )
+        val activa = dibujo("pestana_activa")
+        val inactiva = dibujo("pestana_inactiva")
+        assertTrue("la elegida es una pastilla rellena", "<solid" in activa)
+        assertTrue("<stroke" in inactiva)
+        assertFalse("<solid" in inactiva)
+        for ((tema, esperado) in listOf("values" to CLARO, "values-night" to OSCURO)) {
+            val colores = leerColores(tema).toMap()
+            for (encendido in listOf(true, false)) {
+                val caso = "$tema encendido=$encendido"
+                val desde = if (encendido) 0 else 5
+                val nombreFondo = esperado[desde].first
+                val nombreTexto = esperado[desde + 2].first
+                val nombreBoton = esperado[desde + 3].first
+                val nombreTextoBoton = esperado[desde + 4].first
+                val fondo = colores.getValue(nombreFondo)
+                val texto = colores.getValue(nombreTexto)
+                val pastilla = colores.getValue(nombreBoton)
+                val textoPastilla = colores.getValue(nombreTextoBoton)
+                assertTrue(
+                    "pastilla contra fondo $caso: ${contraste(pastilla, fondo)}",
+                    contraste(pastilla, fondo) >= 3.0,
+                )
+                assertTrue(
+                    "texto de la pastilla $caso: ${contraste(textoPastilla, pastilla)}",
+                    contraste(textoPastilla, pastilla) >= 4.5,
+                )
+                assertTrue(
+                    "texto sin elegir $caso: ${contraste(texto, fondo)}",
+                    contraste(texto, fondo) >= 4.5,
+                )
+                assertTrue(
+                    "contorno sin elegir $caso: ${contraste(texto, fondo)}",
+                    contraste(texto, fondo) >= 3.0,
+                )
+            }
+        }
+    }
+
+    @Test
     fun estadosDelInterruptorResuelvenLosSelectores() {
         for (encendido in listOf(true, false)) {
             val paleta = leerColores(if (encendido) "values" else "values-night").toMap()

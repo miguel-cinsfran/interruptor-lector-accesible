@@ -11,70 +11,202 @@
         android:importantForAccessibility="no" />
 
     <LinearLayout
-        android:id="@+id/contenido"
+        android:id="@+id/contenido_total"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="@dimen/margen">
+        android:orientation="vertical">
 
-        <ScrollView
+        <FrameLayout
+            android:id="@+id/contenedor"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:fillViewport="true"
-            android:scrollbars="none">
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <LinearLayout
+                android:id="@+id/contenido"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:padding="@dimen/margen">
 
-                <TextView
-                    android:id="@+id/estado"
+                <LinearLayout
+                    android:id="@+id/pestana_inicio"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:accessibilityLiveRegion="polite"
-                    android:gravity="start|bottom"
-                    android:lineSpacingMultiplier="1.0"
-                    android:text="@string/sin_lector"
-                    android:textFontWeight="500"
-                    android:textSize="36sp" />
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
 
-                <Button
-                    android:id="@+id/boton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/separacion"
-                    android:elevation="0dp"
-                    android:gravity="center"
-                    android:minHeight="@dimen/alto_minimo_boton"
-                    android:stateListAnimator="@null"
-                    android:text="@string/boton_encender"
-                    android:textAllCaps="false"
-                    android:textFontWeight="500"
-                    android:textSize="28sp" />
+                    <ScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:fillViewport="true"
+                        android:scrollbars="none">
 
-                <Switch
-                    android:id="@+id/gesto"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/separacion"
-                    android:minHeight="@dimen/alto_control"
-                    android:text="@string/gesto_titulo"
-                    android:textFontWeight="500"
-                    android:textSize="20sp"
-                    android:thumb="@drawable/pulgar_lleno"
-                    android:thumbOffset="0dp"
-                    android:track="@drawable/pista_contorno" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/explicacion"
+                            <TextView
+                                android:id="@+id/estado"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:accessibilityLiveRegion="polite"
+                                android:gravity="start|bottom"
+                                android:lineSpacingMultiplier="1.0"
+                                android:text="@string/sin_lector"
+                                android:textFontWeight="500"
+                                android:textSize="36sp" />
+
+                            <TextView
+                                android:id="@+id/aviso_permiso_inicio"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto"
+                                android:text="@string/sin_permiso"
+                                android:textSize="20sp"
+                                android:visibility="gone" />
+
+                            <Button
+                                android:id="@+id/boton"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/separacion"
+                                android:elevation="0dp"
+                                android:gravity="center"
+                                android:minHeight="@dimen/alto_minimo_boton"
+                                android:stateListAnimator="@null"
+                                android:text="@string/boton_encender"
+                                android:textAllCaps="false"
+                                android:textFontWeight="500"
+                                android:textSize="28sp" />
+                        </LinearLayout>
+                    </ScrollView>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/pestana_configuracion"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/espacio_corto"
-                    android:text="@string/gesto_explicacion"
-                    android:textSize="20sp" />
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:fillViewport="true"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/aviso_permiso_config"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/sin_permiso"
+                                android:textSize="20sp"
+                                android:visibility="gone" />
+
+                            <Switch
+                                android:id="@+id/gesto"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/separacion"
+                                android:minHeight="@dimen/alto_control"
+                                android:text="@string/gesto_titulo"
+                                android:textFontWeight="500"
+                                android:textSize="20sp"
+                                android:thumb="@drawable/pulgar_lleno"
+                                android:thumbOffset="0dp"
+                                android:track="@drawable/pista_contorno" />
+
+                            <TextView
+                                android:id="@+id/fallo_gesto"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto"
+                                android:accessibilityLiveRegion="polite"
+                                android:text="@string/no_se_pudo"
+                                android:textSize="20sp"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/explicacion"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto"
+                                android:text="@string/gesto_explicacion"
+                                android:textSize="20sp" />
+
+                            <TextView
+                                android:id="@+id/titulo_lector"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/separacion"
+                                android:accessibilityHeading="true"
+                                android:text="@string/titulo_lector"
+                                android:textFontWeight="500"
+                                android:textSize="20sp" />
+
+                            <RadioGroup
+                                android:id="@+id/lectores"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto" />
+
+                            <TextView
+                                android:id="@+id/sin_lectores"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto"
+                                android:text="@string/sin_lector"
+                                android:textSize="20sp"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </ScrollView>
+                </LinearLayout>
             </LinearLayout>
-        </ScrollView>
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/barra"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:minHeight="@dimen/alto_control"
+            android:paddingTop="@dimen/espacio_corto">
+
+            <Button
+                android:id="@+id/tab_inicio"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/pestana_activa"
+                android:elevation="0dp"
+                android:minHeight="@dimen/alto_control"
+                android:stateListAnimator="@null"
+                android:text="@string/tab_inicio"
+                android:textAllCaps="false"
+                android:textFontWeight="500"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/tab_configuracion"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/pestana_inactiva"
+                android:elevation="0dp"
+                android:minHeight="@dimen/alto_control"
+                android:stateListAnimator="@null"
+                android:text="@string/tab_configuracion"
+                android:textAllCaps="false"
+                android:textFontWeight="500"
+                android:textSize="20sp" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

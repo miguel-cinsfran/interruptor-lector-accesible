@@ -1,43 +1,57 @@
 package com.miguelcinsfran.interruptorlector
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
+
+private fun raizAviso(): File {
+    var directorio = File(".").absoluteFile
+    while (directorio.parentFile != null &&
+        !File(directorio, "app/src/main/res/values/strings.xml").isFile
+    ) {
+        directorio = directorio.parentFile!!
+    }
+    return directorio
+}
 
 class AvisoTest {
     @Test
     fun encenderSoloVibraUnaVez() {
-        val decision = DecisionAviso.decidir(logrado = true, encendido = true)
-        assertEquals(1, decision.pulsos)
-        assertNull(decision.mensaje)
+        assertEquals(AvisoDecidido(1, false), DecisionAviso.decidir(true, true))
     }
 
     @Test
     fun apagarSoloVibraDosVeces() {
-        val decision = DecisionAviso.decidir(logrado = true, encendido = false)
-        assertEquals(2, decision.pulsos)
-        assertNull(decision.mensaje)
+        assertEquals(AvisoDecidido(2, false), DecisionAviso.decidir(true, false))
     }
 
     @Test
     fun falloHablaSinVibrar() {
-        val decision = DecisionAviso.decidir(logrado = false, encendido = false)
-        assertEquals(0, decision.pulsos)
-        assertEquals("No se pudo cambiar el lector", decision.mensaje)
+        assertEquals(AvisoDecidido(0, true), DecisionAviso.decidir(false, false))
     }
 
     @Test
-    fun elTextoDeFalloCoincideConLosRecursos() {
-        var directorio = File(".").absoluteFile
-        while (directorio.parentFile != null &&
-            !File(directorio, "app/src/main/res/values/strings.xml").isFile
-        ) {
-            directorio = directorio.parentFile!!
-        }
-        val textos = File(directorio, "app/src/main/res/values/strings.xml").readText()
-        val fallback = Regex("""<string name="voz_fallo">([^<]+)</string>""")
-            .find(textos)?.groupValues[1]
-        assertEquals(fallback, DecisionAviso.decidir(false, true).mensaje)
+    fun decisionNoLlevaTextoPropio() {
+        val codigo = File(
+            raizAviso(), "app/src/main/java/com/miguelcinsfran/interruptorlector/Aviso.kt",
+        ).readText()
+        val decision = codigo.substring(
+            codigo.indexOf("object DecisionAviso"),
+            codigo.indexOf("class Aviso("),
+        )
+        assertFalse(
+            "DecisionAviso solo decide si habla, no qué decir",
+            Regex("\"[^\"]+\"").containsMatchIn(decision),
+        )
+    }
+
+    @Test
+    fun elTextoDeFalloEstaEnLosRecursos() {
+        val textos = File(raizAviso(), "app/src/main/res/values/strings.xml").readText()
+        assertEquals(
+            "No se pudo cambiar el lector",
+            Regex("""<string name="voz_fallo">([^<]+)</string>""").find(textos)?.groupValues[1],
+        )
     }
 }

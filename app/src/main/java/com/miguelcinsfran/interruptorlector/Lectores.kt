@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityManager
 
 data class EstadoLector(
     val lector: Lector?,
+    val elegido: Lector?,
     val encendido: Boolean,
     val permiso: Boolean,
     val gestoActivo: Boolean
@@ -52,15 +53,25 @@ class Lectores(private val contexto: Context) {
         val lista = leerLista()
         val instalados = lectoresInstalados()
         val encendidos = instalados.filter { estaEn(it.componente, lista) }
+        val enUso = EleccionLector.enUso(
+            instalados, encendidos.map { it.componente }, ultimoVisto(), elegidoGuardado(),
+        )
         val elegido = EleccionLector.elegir(
-            instalados, encendidos.map { it.componente }, ultimoVisto()
+            instalados, encendidos.map { it.componente }, ultimoVisto(), elegidoGuardado(),
         )
         return EstadoLector(
-            lector = elegido,
+            lector = enUso,
+            elegido = elegido,
             encendido = encendidos.isNotEmpty(),
             permiso = permisoConcedido(),
             gestoActivo = AtajoAndroid.interruptorActivo(lista, leerAtajo(), propio)
         )
+    }
+
+    fun elegidoGuardado(): String? = preferencias.getString(CLAVE_ELEGIDO, null)
+
+    fun elegirLector(componente: String) {
+        preferencias.edit().putString(CLAVE_ELEGIDO, componente).apply()
     }
 
     fun guardarUltimoVisto() {
@@ -75,7 +86,7 @@ class Lectores(private val contexto: Context) {
         val instalados = lectoresInstalados()
         val encendidos = instalados.filter { estaEn(it.componente, lista) }
         val elegido = EleccionLector.elegir(
-            instalados, encendidos.map { it.componente }, ultimoVisto()
+            instalados, encendidos.map { it.componente }, ultimoVisto(), elegidoGuardado(),
         ) ?: return CambioLector(true, false, false)
         val pidioEncender = encendidos.isEmpty()
         val resultado = if (pidioEncender) {
@@ -196,6 +207,7 @@ class Lectores(private val contexto: Context) {
 
     companion object {
         private const val CLAVE_ULTIMO = "ultimo_lector"
+        private const val CLAVE_ELEGIDO = "lector_elegido"
         private const val CLAVE_ATAJO = "atajo_android"
         private const val CLAVE_ATAJO_GUARDADO = "atajo_android_guardado"
     }

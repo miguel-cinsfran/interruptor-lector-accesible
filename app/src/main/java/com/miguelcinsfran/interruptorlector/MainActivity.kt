@@ -7,9 +7,7 @@ import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Color
 import android.graphics.Insets
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Build
@@ -21,17 +19,41 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
+import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
+import android.window.OnBackInvokedDispatcher
+
+object MensajeCambio {
+    enum class Destino { NINGUNO, INICIO, CONFIGURACION }
+
+    fun destino(esGesto: Boolean, logrado: Boolean): Destino = when {
+        logrado -> Destino.NINGUNO
+        esGesto -> Destino.CONFIGURACION
+        else -> Destino.INICIO
+    }
+}
 
 class MainActivity : Activity() {
+    private lateinit var raiz: View
+    private lateinit var contenido: View
+    private lateinit var inicio: View
+    private lateinit var configuracion: View
+    private lateinit var barra: BarraPestanas
     private lateinit var textoEstado: TextView
+    private lateinit var avisoInicio: TextView
+    private lateinit var avisoConfig: TextView
     private lateinit var boton: Button
     private lateinit var gesto: Switch
+    private lateinit var falloGesto: TextView
+    private lateinit var tituloLector: TextView
     private lateinit var explicacion: TextView
+    private lateinit var grupo: RadioGroup
+    private lateinit var sinLectores: TextView
+    private lateinit var opciones: OpcionesLector
     private lateinit var fondo: FondoEstado
-    private lateinit var contenido: View
     private lateinit var ondaBoton: RippleDrawable
     private val lectores: Lectores by lazy { Lectores(this) }
     private val formaBoton = GradientDrawable()
@@ -40,12 +62,14 @@ class MainActivity : Activity() {
     private val evaluador = ArgbEvaluator()
     private var contornoFoco = 0
     private var observador: ContentObserver? = null
+    private var pestaña = BarraPestanas.INICIO
     private var actualizando = false
     private var textoActual = ""
     private var rotuloActual = ""
     private var habilitadoActual = true
     private var switchHabilitado = true
     private var activadoActual = false
+    private var falloGestoPendiente = false
     private var colorTexto = 0
     private var colorBoton = 0
     private var colorTextoBoton = 0
@@ -56,22 +80,54 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        raiz = findViewById(R.id.raiz)
+        contenido = findViewById(R.id.contenido)
+        inicio = findViewById(R.id.pestana_inicio)
+        configuracion = findViewById(R.id.pestana_configuracion)
         textoEstado = findViewById(R.id.estado)
+        avisoInicio = findViewById(R.id.aviso_permiso_inicio)
+        avisoConfig = findViewById(R.id.aviso_permiso_config)
         boton = findViewById(R.id.boton)
         gesto = findViewById(R.id.gesto)
+        falloGesto = findViewById(R.id.fallo_gesto)
+        tituloLector = findViewById(R.id.titulo_lector)
         explicacion = findViewById(R.id.explicacion)
+        grupo = findViewById(R.id.lectores)
+        sinLectores = findViewById(R.id.sin_lectores)
         fondo = findViewById(R.id.fondo)
-        contenido = findViewById(R.id.contenido)
-        textoEstado.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        pestaña = savedInstanceState?.getInt(CLAVE_PESTANA) ?: BarraPestanas.INICIO
+        barra = BarraPestanas(
+            findViewById(R.id.barra),
+            listOf(findViewById(R.id.tab_inicio), findViewById(R.id.tab_configuracion)),
+        ) { mostrarPestaña(it) }
         prepararBoton()
         prepararInterruptor()
         prepararMargenes()
+        prepararGrupo()
+        opciones = OpcionesLector(grupo, sinLectores) { lectores.elegirLector(it) }
         boton.setOnClickListener { alTocarBoton() }
         gesto.setOnCheckedChangeListener { _, activar ->
             if (actualizando) return@setOnCheckedChangeListener
             val ok = if (activar) lectores.activarGesto() else lectores.desactivarGesto()
-            refrescar(fallo = !ok)
+            falloGestoPendiente = !ok
+            refrescar()
         }
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            ) { alVolver() }
+        }
+        mostrarPestaña(pestaña)
+    }
+
+    @Deprecated("Se usa OnBackInvokedDispatcher desde Android 13")
+    override fun onBackPressed() {
+        if (Build.VERSION.SDK_INT < 33) alVolver() else super.onBackPressed()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(CLAVE_PESTANA, pestaña)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -87,11 +143,36 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    private fun alVolver() {
+        if (pestaña == BarraPestanas.CONFIGURACION) mostrarPestaña(BarraPestanas.INICIO)
+        else finish()
+    }
+
+    private fun mostrarPestaña(indice: Int) {
+        pestaña = indice
+        inicio.visibility = if (indice == BarraPestanas.INICIO) View.VISIBLE else View.GONE
+        configuracion.visibility = if (indice == BarraPestanas.CONFIGURACION) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+        inicio.accessibilityPaneTitle = getString(R.string.tab_inicio)
+        configuracion.accessibilityPaneTitle = getString(R.string.tab_configuracion)
+        textoEstado.accessibilityLiveRegion = if (indice == BarraPestanas.INICIO) {
+            View.ACCESSIBILITY_LIVE_REGION_POLITE
+        } else {
+            View.ACCESSIBILITY_LIVE_REGION_NONE
+        }
+        barra.seleccionar(indice)
+        refrescar()
+    }
+
     private fun alTocarBoton() {
         val anterior = activadoActual
         val teniaFoco = boton.hasFocus()
         val cambio = lectores.cambiarLector()
-        refrescar(fallo = !cambio.logrado)
+        if (cambio.logrado) falloGestoPendiente = false
+        refrescar(falloBoton = !cambio.logrado)
         if (activadoActual != anterior) {
             val confirmacion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 HapticFeedbackConstants.CONFIRM
@@ -125,9 +206,7 @@ class MainActivity : Activity() {
             addState(intArrayOf(android.R.attr.state_focused), focoBoton)
         }
         ondaBoton = RippleDrawable(
-            ColorStateList.valueOf(Color.TRANSPARENT),
-            formaBoton,
-            mascaraBoton,
+            ColorStateList.valueOf(Color.TRANSPARENT), formaBoton, mascaraBoton,
         )
         boton.background = ondaBoton
         boton.setOnFocusChangeListener { vista, tieneFoco ->
@@ -144,10 +223,24 @@ class MainActivity : Activity() {
         gesto.thumbDrawable.setTintList(null)
     }
 
+    private fun prepararGrupo() {
+        grupo.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(
+                host: View, info: AccessibilityNodeInfo,
+            ) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.collectionInfo = AccessibilityNodeInfo.CollectionInfo.obtain(
+                    grupo.childCount, 1, false,
+                )
+            }
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun prepararMargenes() {
         val margen = resources.getDimensionPixelSize(R.dimen.margen)
-        contenido.setOnApplyWindowInsetsListener { vista, insets ->
+        val corto = resources.getDimensionPixelSize(R.dimen.espacio_corto)
+        raiz.setOnApplyWindowInsetsListener { _, insets ->
             val bordes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 insets.getInsetsIgnoringVisibility(
                     WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
@@ -161,11 +254,13 @@ class MainActivity : Activity() {
                     maxOf(insets.systemWindowInsetBottom, recorte?.safeInsetBottom ?: 0),
                 )
             }
-            vista.setPadding(
-                margen + bordes.left,
-                margen + bordes.top,
-                margen + bordes.right,
-                margen + bordes.bottom,
+            contenido.setPadding(
+                margen + bordes.left, margen + bordes.top,
+                margen + bordes.right, margen,
+            )
+            findViewById<View>(R.id.barra).setPadding(
+                margen + bordes.left, corto,
+                margen + bordes.right, margen + bordes.bottom,
             )
             insets
         }
@@ -188,13 +283,26 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun refrescar(fallo: Boolean = false) {
+    private fun refrescar(falloBoton: Boolean = false) {
         val actual = lectores.estado()
         lectores.guardarUltimoVisto()
-        val texto = construirTexto(actual, fallo)
+        val destinoBoton = MensajeCambio.destino(false, !falloBoton)
+        val destinoGesto = MensajeCambio.destino(true, !falloGestoPendiente)
+        val texto = construirTexto(actual, destinoBoton == MensajeCambio.Destino.INICIO)
         if (texto != textoActual) {
             textoActual = texto
             textoEstado.text = texto
+        }
+        val permisoVisible = if (actual.permiso) View.GONE else View.VISIBLE
+        avisoInicio.visibility = permisoVisible
+        avisoConfig.visibility = permisoVisible
+        if (destinoGesto == MensajeCambio.Destino.CONFIGURACION) {
+            if (falloGesto.visibility != View.VISIBLE) {
+                falloGesto.text = getString(R.string.no_se_pudo)
+                falloGesto.visibility = View.VISIBLE
+            }
+        } else {
+            falloGesto.visibility = View.GONE
         }
         val rotulo = getString(
             if (actual.encendido) R.string.boton_apagar else R.string.boton_encender,
@@ -217,9 +325,12 @@ class MainActivity : Activity() {
         actualizando = false
         val marcado = actual.gestoActivo
         val activo = actual.permiso
-        gesto.trackDrawable = dibujoPista(actual.encendido, marcado, activo)
-        gesto.thumbDrawable = dibujoPulgar(actual.encendido, marcado, activo)
-        val objetivo = coloresDe(actual.encendido)
+        gesto.trackDrawable = DibujosInterruptor.pista(this, theme, actual.encendido, marcado, activo)
+        gesto.thumbDrawable = DibujosInterruptor.pulgar(this, theme, actual.encendido, marcado, activo)
+        val objetivo = DibujosInterruptor.coloresDe(this, actual.encendido)
+        opciones.actualizar(
+            lectores.lectoresInstalados(), actual.elegido?.componente, objetivo[0],
+        )
         inicioTexto = colorTexto
         inicioBoton = colorBoton
         inicioTextoBoton = colorTextoBoton
@@ -231,70 +342,23 @@ class MainActivity : Activity() {
         ajustarIconos(actual.encendido)
     }
 
-    private fun dibujoPista(encendido: Boolean, marcado: Boolean, activo: Boolean): Drawable {
-        val rellena = marcado && activo
-        val id = if (rellena) R.drawable.pista_rellena else R.drawable.pista_contorno
-        val forma = resources.getDrawable(id, theme).mutate() as GradientDrawable
-        val color = colorDe(
-            if (encendido) R.color.pista_encendida else R.color.pista_apagada,
-            activo, marcado,
-        )
-        if (rellena) {
-            forma.setColor(color)
-        } else {
-            forma.setStroke(resources.getDimensionPixelSize(R.dimen.grosor_contorno), color)
-        }
-        return forma
-    }
-
-    private fun dibujoPulgar(encendido: Boolean, marcado: Boolean, activo: Boolean): Drawable {
-        val id = if (activo) R.drawable.pulgar_lleno else R.drawable.pulgar_hueco
-        val capa = resources.getDrawable(id, theme).mutate() as LayerDrawable
-        val forma = capa.findDrawableByLayerId(R.id.forma_pulgar).mutate() as GradientDrawable
-        val color = colorDe(
-            if (encendido) R.color.pulgar_encendido else R.color.pulgar_apagado,
-            activo, marcado,
-        )
-        if (activo) {
-            forma.setColor(color)
-        } else {
-            forma.setStroke(resources.getDimensionPixelSize(R.dimen.grosor_contorno), color)
-        }
-        return capa
-    }
-
-    private fun colorDe(id: Int, activo: Boolean, marcado: Boolean): Int {
-        val estados = EstadosInterruptor.estados(
-            activo, marcado, android.R.attr.state_enabled, android.R.attr.state_checked,
-        )
-        return getColorStateList(id).getColorForState(estados, Color.TRANSPARENT)
-    }
-
-    private fun coloresDe(activado: Boolean): IntArray =
-        if (activado) {
-            intArrayOf(
-                getColor(R.color.texto_activado),
-                getColor(R.color.boton_activado),
-                getColor(R.color.texto_boton_activado),
-            )
-        } else {
-            intArrayOf(
-                getColor(R.color.texto_desactivado),
-                getColor(R.color.boton_desactivado),
-                getColor(R.color.texto_boton_desactivado),
-            )
-        }
-
     private fun pintar(avance: Float, objetivo: IntArray, habilitado: Boolean) {
         colorTexto = evaluador.evaluate(avance, inicioTexto, objetivo[0]) as Int
         colorBoton = evaluador.evaluate(avance, inicioBoton, objetivo[1]) as Int
         colorTextoBoton = evaluador.evaluate(avance, inicioTextoBoton, objetivo[2]) as Int
         textoEstado.setTextColor(colorTexto)
+        avisoInicio.setTextColor(colorTexto)
+        avisoConfig.setTextColor(colorTexto)
         explicacion.setTextColor(colorTexto)
+        tituloLector.setTextColor(colorTexto)
+        falloGesto.setTextColor(colorTexto)
+        sinLectores.setTextColor(colorTexto)
         gesto.setTextColor(colorTexto)
         boton.setTextColor(if (habilitado) colorTextoBoton else colorTexto)
         formaBoton.setColor(if (habilitado) colorBoton else colorTexto)
         focoBoton.setStroke(contornoFoco, if (habilitado) colorTextoBoton else colorTexto)
+        barra.pintar(colorTexto, colorBoton, colorTextoBoton)
+        opciones.pintar(colorTexto)
     }
 
     private fun ajustarIconos(activado: Boolean) {
@@ -324,10 +388,10 @@ class MainActivity : Activity() {
             actual.encendido -> getString(R.string.estado_encendido, actual.lector.nombre)
             else -> getString(R.string.estado_apagado, actual.lector.nombre)
         }
-        return buildString {
-            if (fallo) append(getString(R.string.no_se_pudo)).append(' ')
-            append(estado)
-            if (!actual.permiso) append(' ').append(getString(R.string.sin_permiso))
-        }
+        return if (fallo) getString(R.string.no_se_pudo) + " " + estado else estado
+    }
+
+    companion object {
+        private const val CLAVE_PESTANA = "pestana_actual"
     }
 }
