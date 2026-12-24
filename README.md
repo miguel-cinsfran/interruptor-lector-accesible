@@ -12,9 +12,12 @@ dejar nada abierto.
 
 ## Cómo funciona
 
-La pantalla muestra si el lector está encendido, un botón para cambiarlo y
-un interruptor para el gesto de las teclas. Si hay varios lectores
-instalados, maneja el último que vio encendido.
+La aplicación tiene dos pestañas:
+
+- *Inicio* muestra si el lector está encendido y un botón para cambiarlo.
+- *Configuración* activa o desactiva el gesto de las teclas y permite elegir
+  qué lector se enciende, entre los instalados. Elegir uno no enciende ni
+  apaga nada en ese momento.
 
 El gesto funciona también con el teléfono bloqueado. El teléfono vibra una
 vez si el lector se enciende y dos si se apaga. La aplicación solo habla
