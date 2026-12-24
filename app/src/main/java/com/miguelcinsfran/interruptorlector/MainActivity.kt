@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Color
 import android.graphics.Insets
+import android.graphics.PorterDuff
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
@@ -62,6 +63,7 @@ class MainActivity : Activity() {
         contenido = findViewById(R.id.contenido)
         textoEstado.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         prepararBoton()
+        prepararInterruptor()
         prepararMargenes()
         boton.setOnClickListener { alTocarBoton() }
         gesto.setOnCheckedChangeListener { _, activar ->
@@ -131,6 +133,15 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun prepararInterruptor() {
+        gesto.trackTintList = null
+        gesto.thumbTintList = null
+        gesto.trackTintMode = PorterDuff.Mode.SRC_IN
+        gesto.thumbTintMode = PorterDuff.Mode.SRC_IN
+        gesto.trackDrawable.mutate().setTintList(null)
+        gesto.thumbDrawable.mutate().setTintList(null)
+    }
+
     @Suppress("DEPRECATION")
     private fun prepararMargenes() {
         val margen = resources.getDimensionPixelSize(R.dimen.margen)
@@ -198,6 +209,12 @@ class MainActivity : Activity() {
         actualizando = true
         gesto.isChecked = actual.gestoActivo
         actualizando = false
+        gesto.trackTintList = getColorStateList(
+            if (actual.encendido) R.color.pista_encendida else R.color.pista_apagada,
+        )
+        gesto.thumbTintList = getColorStateList(
+            if (actual.encendido) R.color.pulgar_encendido else R.color.pulgar_apagado,
+        )
         val objetivo = coloresDe(actual.encendido)
         inicioTexto = colorTexto
         inicioBoton = colorBoton
@@ -235,8 +252,6 @@ class MainActivity : Activity() {
         boton.setTextColor(if (habilitado) colorTextoBoton else colorTexto)
         formaBoton.setColor(if (habilitado) colorBoton else colorTexto)
         focoBoton.setStroke(contornoFoco, if (habilitado) colorTextoBoton else colorTexto)
-        gesto.trackTintList = ColorStateList.valueOf(colorBoton)
-        gesto.thumbTintList = ColorStateList.valueOf(colorTextoBoton)
     }
 
     private fun ajustarIconos(activado: Boolean) {
