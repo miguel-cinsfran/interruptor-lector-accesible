@@ -11,6 +11,16 @@ import android.os.Vibrator
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 
+data class AvisoDecidido(val pulsos: Int, val mensaje: String?)
+
+object DecisionAviso {
+    fun decidir(logrado: Boolean, encendido: Boolean): AvisoDecidido = when {
+        !logrado -> AvisoDecidido(0, "No se pudo cambiar el lector")
+        encendido -> AvisoDecidido(1, null)
+        else -> AvisoDecidido(2, null)
+    }
+}
+
 class Aviso(private val contexto: Context) {
     private val manejador = Handler(Looper.getMainLooper())
     private var voz: TextToSpeech? = null
@@ -18,13 +28,9 @@ class Aviso(private val contexto: Context) {
     private var cerrado = false
 
     fun avisar(cambio: CambioLector) {
-        if (cambio.logrado) vibrar(if (cambio.encendidoFinal) 1 else 2)
-        val mensaje = when {
-            !cambio.logrado -> contexto.getString(R.string.voz_fallo)
-            cambio.encendidoFinal -> contexto.getString(R.string.voz_encendido)
-            else -> contexto.getString(R.string.voz_apagado)
-        }
-        manejador.post { hablar(mensaje) }
+        val decidido = DecisionAviso.decidir(cambio.logrado, cambio.encendidoFinal)
+        if (decidido.pulsos > 0) vibrar(decidido.pulsos)
+        if (decidido.mensaje != null) hablar(decidido.mensaje)
     }
 
     fun cerrar() {

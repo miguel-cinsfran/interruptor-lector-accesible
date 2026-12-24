@@ -10,7 +10,5 @@
     <string name="boton_encender">Encender</string>
     <string name="gesto_titulo">Gesto con las teclas de volumen</string>
     <string name="gesto_explicacion">Mantén apretadas las dos teclas de volumen durante un segundo. Mientras está activado, reemplaza al atajo de accesibilidad de Android.</string>
-    <string name="voz_encendido">Lector encendido</string>
-    <string name="voz_apagado">Lector apagado</string>
     <string name="voz_fallo">No se pudo cambiar el lector</string>
 </resources>
