@@ -6,4 +6,5 @@
     <dimen name="contorno_foco">3dp</dimen>
     <dimen name="alto_minimo_boton">96dp</dimen>
     <dimen name="alto_control">56dp</dimen>
+    <dimen name="grosor_contorno">3dp</dimen>
 </resources>

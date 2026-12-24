@@ -7,8 +7,9 @@ import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Color
 import android.graphics.Insets
-import android.graphics.PorterDuff
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Build
@@ -136,10 +137,10 @@ class MainActivity : Activity() {
     private fun prepararInterruptor() {
         gesto.trackTintList = null
         gesto.thumbTintList = null
-        gesto.trackTintMode = PorterDuff.Mode.SRC_IN
-        gesto.thumbTintMode = PorterDuff.Mode.SRC_IN
-        gesto.trackDrawable.mutate().setTintList(null)
-        gesto.thumbDrawable.mutate().setTintList(null)
+        gesto.trackTintMode = null
+        gesto.thumbTintMode = null
+        gesto.trackDrawable.setTintList(null)
+        gesto.thumbDrawable.setTintList(null)
     }
 
     @Suppress("DEPRECATION")
@@ -209,12 +210,10 @@ class MainActivity : Activity() {
         actualizando = true
         gesto.isChecked = actual.gestoActivo
         actualizando = false
-        gesto.trackTintList = getColorStateList(
-            if (actual.encendido) R.color.pista_encendida else R.color.pista_apagada,
-        )
-        gesto.thumbTintList = getColorStateList(
-            if (actual.encendido) R.color.pulgar_encendido else R.color.pulgar_apagado,
-        )
+        val marcado = actual.gestoActivo
+        val activo = actual.permiso
+        gesto.trackDrawable = dibujoPista(actual.encendido, marcado, activo)
+        gesto.thumbDrawable = dibujoPulgar(actual.encendido, marcado, activo)
         val objetivo = coloresDe(actual.encendido)
         inicioTexto = colorTexto
         inicioBoton = colorBoton
@@ -225,6 +224,46 @@ class MainActivity : Activity() {
         ondaBoton.setColor(ColorStateList.valueOf(Color.argb(64,
             Color.red(objetivo[2]), Color.green(objetivo[2]), Color.blue(objetivo[2]))))
         ajustarIconos(actual.encendido)
+    }
+
+    private fun dibujoPista(encendido: Boolean, marcado: Boolean, activo: Boolean): Drawable {
+        val rellena = marcado && activo
+        val id = if (rellena) R.drawable.pista_rellena else R.drawable.pista_contorno
+        val forma = resources.getDrawable(id, theme).mutate() as GradientDrawable
+        val color = colorDe(
+            if (encendido) R.color.pista_encendida else R.color.pista_apagada,
+            activo, marcado,
+        )
+        if (rellena) {
+            forma.setColor(color)
+        } else {
+            forma.setStroke(resources.getDimensionPixelSize(R.dimen.grosor_contorno), color)
+        }
+        return forma
+    }
+
+    private fun dibujoPulgar(encendido: Boolean, marcado: Boolean, activo: Boolean): Drawable {
+        val id = if (activo) R.drawable.pulgar_lleno else R.drawable.pulgar_hueco
+        val capa = resources.getDrawable(id, theme).mutate() as LayerDrawable
+        val forma = capa.findDrawableByLayerId(R.id.forma_pulgar).mutate() as GradientDrawable
+        val color = colorDe(
+            if (encendido) R.color.pulgar_encendido else R.color.pulgar_apagado,
+            activo, marcado,
+        )
+        if (activo) {
+            forma.setColor(color)
+        } else {
+            forma.setStroke(resources.getDimensionPixelSize(R.dimen.grosor_contorno), color)
+        }
+        return capa
+    }
+
+    private fun colorDe(id: Int, activo: Boolean, marcado: Boolean): Int {
+        val estados = buildList {
+            if (!activo) add(-android.R.attr.state_enabled)
+            if (marcado) add(android.R.attr.state_checked)
+        }.toIntArray()
+        return getColorStateList(id).getColorForState(estados, Color.TRANSPARENT)
     }
 
     private fun coloresDe(activado: Boolean): IntArray =

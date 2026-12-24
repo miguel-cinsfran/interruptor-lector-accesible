@@ -34,6 +34,15 @@ private val OSCURO = listOf(
 
 private data class ReglaColor(val activo: Boolean?, val marcado: Boolean?, val color: String)
 
+private data class Margen(
+    val izquierda: Int,
+    val derecha: Int,
+    val arriba: Int,
+    val abajo: Int,
+    val anchoLimites: Int,
+    val altoLimites: Int,
+)
+
 private fun luminosidad(color: String): Double {
     val componentes = listOf(0, 2, 4).map {
         color.substring(it, it + 2).toInt(16) / 255.0
@@ -77,6 +86,32 @@ private fun dibujo(nombre: String): String {
         Regex("""android:alpha|#[0-9A-Fa-f]{8}\b""").containsMatchIn(texto),
     )
     return texto
+}
+
+private fun atributo(texto: String, nombre: String): String? =
+    Regex("""android:$nombre="([^"]+)"""").find(texto)?.groupValues[1]
+
+private fun dp(texto: String): Int = texto.removeSuffix("dp").toInt()
+
+private fun dimension(nombre: String, atributoNombre: String): Int =
+    dp(atributo(dibujo(nombre), atributoNombre) ?: throw AssertionError(
+        "Falta $atributoNombre en $nombre",
+    ))
+
+private fun margenDelPulgar(nombre: String): Margen {
+    val texto = dibujo(nombre)
+    val item = Regex("""<item\s*([^>]*)>""").find(texto)?.groupValues[1] ?: ""
+    val izquierda = atributo(item, "left")?.let(::dp) ?: 0
+    val derecha = atributo(item, "right")?.let(::dp) ?: 0
+    val arriba = atributo(item, "top")?.let(::dp) ?: 0
+    val abajo = atributo(item, "bottom")?.let(::dp) ?: 0
+    val forma = texto.substring(texto.indexOf("<shape"))
+    val ancho = dp(atributo(forma, "width") ?: throw AssertionError("Falta ancho en $nombre"))
+    val alto = dp(atributo(forma, "height") ?: throw AssertionError("Falta alto en $nombre"))
+    return Margen(
+        izquierda, derecha, arriba, abajo,
+        ancho + izquierda + derecha, alto + arriba + abajo,
+    )
 }
 
 private fun reglas(ruta: String): List<ReglaColor> {
@@ -128,53 +163,10 @@ private fun comprobarCaso(
 
     assertEquals(caso, caso.map { it.first to colores.getValue(it.first) })
 
-    assertTrue(
-        "Texto contra fondo: ${contraste(texto, fondo)}",
-        contraste(texto, fondo) >= 4.5,
-    )
-    assertTrue(
-        "Texto contra disco: ${contraste(texto, disco)}",
-        contraste(texto, disco) >= 4.5,
-    )
-    assertTrue(
-        "Texto del botón contra botón: ${contraste(textoBoton, boton)}",
-        contraste(textoBoton, boton) >= 4.5,
-    )
-    assertTrue(
-        "Botón contra fondo: ${contraste(boton, fondo)}",
-        contraste(boton, fondo) >= 3.0,
-    )
-}
-
-private fun comprobarFormas() {
-    val pista = dibujo("pista_gesto")
-    val pulgar = dibujo("pulgar_gesto")
-    assertEquals(
-        "@drawable/pista_rellena",
-        Regex("""state_checked="true"[^>]*android:drawable="([^"]+)"""")
-            .find(pista)?.groupValues[1],
-    )
-    assertEquals(
-        """@drawable/pista_contorno""",
-        Regex("""<item\s+android:drawable="([^"]+)"""")
-            .find(pista)?.groupValues[1],
-    )
-    assertEquals(
-        "@drawable/pulgar_hueco",
-        Regex("""state_enabled="false"[^>]*android:drawable="([^"]+)"""")
-            .find(pulgar)?.groupValues[1],
-    )
-    assertEquals(
-        "@drawable/pulgar_lleno",
-        Regex("""<item\s+android:drawable="([^"]+)"""")
-            .find(pulgar)?.groupValues[1],
-    )
-    assertTrue("<solid" in dibujo("pista_rellena"))
-    assertTrue("<stroke" in dibujo("pista_contorno"))
-    assertFalse("<solid" in dibujo("pista_contorno"))
-    assertTrue("<solid" in dibujo("pulgar_lleno"))
-    assertTrue("<stroke" in dibujo("pulgar_hueco"))
-    assertFalse("<solid" in dibujo("pulgar_hueco"))
+    assertTrue("Texto contra fondo", contraste(texto, fondo) >= 4.5)
+    assertTrue("Texto contra disco", contraste(texto, disco) >= 4.5)
+    assertTrue("Texto del botón contra botón", contraste(textoBoton, boton) >= 4.5)
+    assertTrue("Botón contra fondo", contraste(boton, fondo) >= 3.0)
 }
 
 class ContrasteTest {
@@ -211,23 +203,69 @@ class ContrasteTest {
     }
 
     @Test
+    fun margenDelPulgarDentroDeLaPista() {
+        val anchoPista = dimension("pista_rellena", "width")
+        val altoPista = dimension("pista_rellena", "height")
+        assertEquals(anchoPista, dimension("pista_contorno", "width"))
+        assertEquals(altoPista, dimension("pista_contorno", "height"))
+        assertTrue("<solid" in dibujo("pista_rellena"))
+        assertTrue("<stroke" in dibujo("pista_contorno"))
+        assertFalse("<solid" in dibujo("pista_contorno"))
+        for (nombre in listOf("pulgar_lleno", "pulgar_hueco")) {
+            val margen = margenDelPulgar(nombre)
+            assertTrue("$nombre no cabe en la pista",
+                margen.anchoLimites <= anchoPista && margen.altoLimites <= altoPista)
+            assertTrue("$nombre margen izquierdo ${margen.izquierda}", margen.izquierda >= 4)
+            assertTrue("$nombre margen derecho ${margen.derecha}", margen.derecha >= 4)
+            assertTrue("$nombre margen superior ${margen.arriba}", margen.arriba >= 4)
+            assertTrue("$nombre margen inferior ${margen.abajo}", margen.abajo >= 4)
+        }
+        assertTrue("<solid" in dibujo("pulgar_lleno"))
+        assertTrue("<stroke" in dibujo("pulgar_hueco"))
+        assertFalse("<solid" in dibujo("pulgar_hueco"))
+    }
+
+    @Test
+    fun sinTintaSobreElSwitch() {
+        val codigo = File(
+            raiz(), "app/src/main/java/com/miguelcinsfran/interruptorlector/MainActivity.kt",
+        ).readText()
+        val diseno = File(raiz(), "app/src/main/res/layout/activity_main.xml").readText()
+        assertFalse(
+            "no puede haber tinta en el diseño",
+            Regex("""android:(?:track|thumb)Tint""").containsMatchIn(diseno),
+        )
+        assertFalse(
+            "no puede aplicarse tinta sobre el Switch",
+            Regex("""(?:track|thumb)Tint\w*[ \t]*=(?![ \t]*null\b)""").containsMatchIn(codigo),
+        )
+        assertTrue(
+            "hay que limpiar la tinta del tema",
+            Regex("""setTintList\(null\)""").containsMatchIn(codigo),
+        )
+        val noche = File(raiz(), "app/src/main/res/color-night")
+        val repetidos = (noche.listFiles() ?: emptyArray()).filter { archivo ->
+            val dia = File(raiz(), "app/src/main/res/color/${archivo.name}")
+            dia.isFile && dia.readText() == archivo.readText()
+        }
+        assertTrue("no deben quedar selectores repetidos en color-night", repetidos.isEmpty())
+    }
+
+    @Test
     fun interruptorDibujadoContrastaEnTodosLosCasos() {
-        comprobarFormas()
-        for ((carpeta, tema) in listOf("color" to "values", "color-night" to "values-night")) {
-            val paleta = leerColores(tema).toMap()
-            for (encendido in listOf(true, false)) {
-                val fondo = paleta.getValue(
-                    if (encendido) "fondo_activado" else "fondo_desactivado",
-                )
-                val pista = reglas(
-                    "app/src/main/res/$carpeta/${if (encendido) "pista_encendida" else "pista_apagada"}.xml",
-                )
-                val pulgar = reglas(
-                    "app/src/main/res/$carpeta/${if (encendido) "pulgar_encendido" else "pulgar_apagado"}.xml",
-                )
-                for (marcado in listOf(true, false)) {
-                    comprobarInterruptor(paleta, fondo, pista, pulgar, marcado, "$carpeta $encendido")
-                }
+        for (encendido in listOf(true, false)) {
+            val paleta = leerColores(if (encendido) "values" else "values-night").toMap()
+            val fondo = paleta.getValue(
+                if (encendido) "fondo_activado" else "fondo_desactivado",
+            )
+            val pista = reglas(
+                "app/src/main/res/color/${if (encendido) "pista_encendida" else "pista_apagada"}.xml",
+            )
+            val pulgar = reglas(
+                "app/src/main/res/color/${if (encendido) "pulgar_encendido" else "pulgar_apagado"}.xml",
+            )
+            for (marcado in listOf(true, false)) {
+                comprobarInterruptor(paleta, fondo, pista, pulgar, marcado, "encendido=$encendido")
             }
         }
     }

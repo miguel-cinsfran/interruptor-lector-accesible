@@ -63,8 +63,9 @@
                     android:text="@string/gesto_titulo"
                     android:textFontWeight="500"
                     android:textSize="20sp"
-                    android:thumb="@drawable/pulgar_gesto"
-                    android:track="@drawable/pista_gesto" />
+                    android:thumb="@drawable/pulgar_lleno"
+                    android:thumbOffset="0dp"
+                    android:track="@drawable/pista_contorno" />
 
                 <TextView
                     android:id="@+id/explicacion"
