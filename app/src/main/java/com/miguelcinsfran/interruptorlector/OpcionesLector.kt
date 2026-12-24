@@ -1,7 +1,9 @@
 package com.miguelcinsfran.interruptorlector
 
 import android.content.res.ColorStateList
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -77,6 +79,11 @@ class OpcionesLector(
 
     private fun opcion(lector: Lector, marcado: String?, indice: Int): RadioButton =
         RadioButton(grupo.context).apply {
+            layoutParams = RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
             id = View.generateViewId()
             text = lector.nombre
             minHeight = resources.getDimensionPixelSize(R.dimen.alto_control)
