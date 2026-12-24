@@ -16,6 +16,8 @@ class ServicioTeclas : AccessibilityService() {
     private var fotoVolumen: Map<Int, Int>? = null
     private var inicioVolumen = 0L
     private var formado = false
+    private var reposicionPendiente = false
+    private var restaurarAlFallar = false
 
     private val completar = Runnable {
         if (gesto.cumplir()) cambiarYAvisar()
@@ -31,6 +33,7 @@ class ServicioTeclas : AccessibilityService() {
     }
 
     private val reponerFinal = Runnable {
+        reposicionPendiente = false
         fotoVolumen?.let(::reponer)
         fotoVolumen = null
         formado = false
@@ -55,7 +58,13 @@ class ServicioTeclas : AccessibilityService() {
             event.eventTime,
         )
         if (respuesta.inicio) {
-            fotoVolumen = fotoDeVolumen()
+            val nueva = if (reposicionPendiente) emptyMap() else fotoDeVolumen()
+            fotoVolumen = FotoVolumen.decidir(reposicionPendiente, nueva, fotoVolumen)
+            if (reposicionPendiente) {
+                manejador.removeCallbacks(reponerFinal)
+                reposicionPendiente = false
+                restaurarAlFallar = true
+            }
             inicioVolumen = ahora
         }
         if (respuesta.formado) {
@@ -71,8 +80,10 @@ class ServicioTeclas : AccessibilityService() {
         }
         if (respuesta.sueltoTodo) {
             manejador.removeCallbacks(reponerCada)
-            if (formado) {
+            if (formado || restaurarAlFallar) {
                 formado = false
+                restaurarAlFallar = false
+                reposicionPendiente = true
                 manejador.postDelayed(reponerFinal, Volumen.COLA_MS)
             } else {
                 fotoVolumen = null
@@ -96,25 +107,27 @@ class ServicioTeclas : AccessibilityService() {
 
     private fun fotoDeVolumen(): Map<Int, Int> {
         val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return emptyMap()
-        return Volumen.STREAMS.associateWith { stream ->
-            try {
+        return Volumen.STREAMS.toList().mapNotNull { stream ->
+            val valor = try {
                 audio.getStreamVolume(stream)
             } catch (_: Exception) {
-                0
+                return@mapNotNull null
             }
-        }
+            stream to valor
+        }.toMap()
     }
 
     private fun reponer(foto: Map<Int, Int>) {
         if (foto.isEmpty()) return
         val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return
-        val actuales = Volumen.STREAMS.associateWith { stream ->
-            try {
+        val actuales = Volumen.STREAMS.toList().mapNotNull { stream ->
+            val valor = try {
                 audio.getStreamVolume(stream)
             } catch (_: Exception) {
-                return@associateWith foto.getValue(stream)
+                return@mapNotNull null
             }
-        }
+            stream to valor
+        }.toMap()
         for ((stream, valor) in Volumen.valoresAReponer(foto, actuales)) {
             try {
                 audio.setStreamVolume(stream, valor, 0)

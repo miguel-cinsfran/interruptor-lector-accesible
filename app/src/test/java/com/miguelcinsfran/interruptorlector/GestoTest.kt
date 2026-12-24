@@ -125,6 +125,23 @@ class GestoTest {
     }
 
     @Test
+    fun trasCancelarNoCuentaHastaSoltarLasDos() {
+        val gesto = Gesto()
+        assertTrue(apreton(gesto, arriba, abajo, inicio = 1000, separacion = 20).formado)
+        val suelta = gesto.evento(arriba, false, 1500)
+        assertTrue(suelta.cancelar)
+        val rebaja = gesto.evento(arriba, true, 1600)
+        assertFalse(rebaja.inicio)
+        assertFalse(rebaja.formado)
+        assertFalse(rebaja.consumir)
+        assertFalse(gesto.cumplir())
+        assertFalse(gesto.evento(arriba, false, 2100).consumir)
+        assertTrue(gesto.evento(abajo, false, 2101).sueltoTodo)
+        assertTrue(apreton(gesto, arriba, abajo, inicio = 3000).formado)
+        assertTrue(gesto.cumplir())
+    }
+
+    @Test
     fun lasRepeticionesNoCuentan() {
         val gesto = Gesto()
         assertTrue(gesto.evento(arriba, true, 0).inicio)

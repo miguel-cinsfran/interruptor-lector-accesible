@@ -19,14 +19,14 @@ class AtajoTest {
         assertNull(decision.guardado)
         assertTrue(decision.guardarNuevo)
         assertEquals("", decision.atajoFinal)
-        assertEquals("", AtajoAndroid.reponer("", null))
+        assertNull(AtajoAndroid.reponer("", null))
     }
 
     @Test
     fun atajoVacioValueComoNinguno() {
         assertTrue(AtajoAndroid.estaVacio(""))
         val decision = AtajoAndroid.activar(propio, "", null, propio)
-        assertEquals("", decision.guardado)
+        assertNull(decision.guardado)
         assertEquals("", decision.atajoFinal)
     }
 
@@ -82,6 +82,37 @@ class AtajoTest {
         val decision = AtajoAndroid.activar(listaOriginal, atajoOriginal, null, propio)
         assertEquals(atajoOriginal, AtajoAndroid.reponer(decision.atajoFinal, decision.atajoOriginal))
         assertEquals(listaOriginal, ListaServicios.restaurar(decision.listaOriginal).lista)
+    }
+
+    @Test
+    fun activarConAtajoNuevoReemplazaLoGuardadoViejo() {
+        val decision = AtajoAndroid.activar(propio, "com.nuevo/.B", uno, propio)
+        assertEquals("com.nuevo/.B", decision.guardado)
+        assertTrue(decision.guardarNuevo)
+        assertEquals("com.nuevo/.B", AtajoAndroid.reponer("", decision.guardado))
+    }
+
+    @Test
+    fun activarConAtajoVacioConservaLoGuardado() {
+        val decision = AtajoAndroid.activar(propio, "", uno, propio)
+        assertEquals(uno, decision.guardado)
+        assertFalse(decision.guardarNuevo)
+    }
+
+    @Test
+    fun valorNuloOriginalSeReponeComoNulo() {
+        val decision = AtajoAndroid.activar(propio, null, null, propio)
+        assertNull(decision.guardado)
+        assertTrue(decision.guardarNuevo)
+        assertNull(AtajoAndroid.reponer("", decision.guardado))
+    }
+
+    @Test
+    fun siActivarFallaQuedaElGuardadoAnterior() {
+        val decision = AtajoAndroid.activar(propio, "com.nuevo/.B", uno, propio)
+        assertEquals(uno, decision.guardadoAnterior)
+        assertTrue(decision.guardabaAntes)
+        assertEquals(uno, AtajoAndroid.reponer(decision.atajoFinal, decision.guardadoAnterior))
     }
 
     @Test

@@ -8,6 +8,8 @@ data class DecisionActivar(
     val atajoFinal: String,
     val listaOriginal: String?,
     val atajoOriginal: String?,
+    val guardadoAnterior: String? = null,
+    val guardabaAntes: Boolean = false,
 )
 
 object AtajoAndroid {
@@ -22,19 +24,22 @@ object AtajoAndroid {
         servicio: String,
     ): DecisionActivar {
         val resultado = ListaServicios.encender(listaActual, servicio)
+        val guardabaAntes = guardado != null
         return DecisionActivar(
             lista = resultado.lista,
             accesibilidadActiva = resultado.accesibilidadActiva,
-            guardado = guardado ?: atajoActual,
-            guardarNuevo = guardado == null,
+            guardado = if (!estaVacio(atajoActual)) atajoActual else guardado,
+            guardarNuevo = !estaVacio(atajoActual) || !guardabaAntes,
             atajoFinal = "",
             listaOriginal = listaActual,
             atajoOriginal = atajoActual,
+            guardadoAnterior = guardado,
+            guardabaAntes = guardabaAntes,
         )
     }
 
     fun reponer(atajoActual: String?, guardado: String?): String? =
-        if (estaVacio(atajoActual) && guardado != null) guardado else atajoActual
+        if (estaVacio(atajoActual)) guardado else atajoActual
 
     fun interruptorActivo(lista: String?, atajo: String?, servicio: String): Boolean =
         estaVacio(atajo) && ListaServicios.separar(lista).any {

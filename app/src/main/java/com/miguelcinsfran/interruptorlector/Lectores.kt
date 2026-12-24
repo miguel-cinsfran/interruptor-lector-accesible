@@ -105,7 +105,7 @@ class Lectores(private val contexto: Context) {
         if (decision.guardarNuevo) guardarAtajo(decision.guardado)
         if (escribirAtajo(decision.atajoFinal)) return true
         escribir(ListaServicios.restaurar(decision.listaOriginal))
-        if (decision.guardarNuevo) borrarGuardadoAtajo()
+        if (decision.guardarNuevo) restaurarGuardado(decision)
         return false
     }
 
@@ -113,7 +113,9 @@ class Lectores(private val contexto: Context) {
         val repuesto = AtajoAndroid.reponer(leerAtajo(), guardadoSiExiste())
         if (!escribirAtajo(repuesto)) return false
         val lista = leerLista() ?: return false
-        return escribir(ListaServicios.quitar(lista, propio))
+        if (!escribir(ListaServicios.quitar(lista, propio))) return false
+        borrarGuardadoAtajo()
+        return true
     }
 
     fun reponerAtajoSiCorresponde() {
@@ -121,7 +123,7 @@ class Lectores(private val contexto: Context) {
         if (estaEn(propio, leerLista())) return
         val actual = leerAtajo()
         val repuesto = AtajoAndroid.reponer(actual, guardadoSiExiste())
-        if (repuesto != actual) escribirAtajo(repuesto)
+        if (escribirAtajo(repuesto)) borrarGuardadoAtajo()
     }
 
     private fun ultimoVisto(): String? = preferencias.getString(CLAVE_ULTIMO, null)
@@ -138,6 +140,11 @@ class Lectores(private val contexto: Context) {
             .putBoolean(CLAVE_ATAJO_GUARDADO, true)
             .putString(CLAVE_ATAJO, valor)
             .apply()
+    }
+
+    private fun restaurarGuardado(decision: DecisionActivar) {
+        if (decision.guardabaAntes) guardarAtajo(decision.guardadoAnterior)
+        else borrarGuardadoAtajo()
     }
 
     private fun borrarGuardadoAtajo() {
