@@ -3,6 +3,9 @@ package com.miguelcinsfran.interruptorlector
 data class ResultadoLista(val lista: String, val accesibilidadActiva: Boolean)
 
 object ListaServicios {
+    fun ajustesSeguros(valor: String?, falloSeguridad: Boolean): String? =
+        if (falloSeguridad) null else valor.orEmpty()
+
     fun normalizar(texto: String): String? {
         val corte = texto.indexOf('/')
         if (corte <= 0 || corte == texto.lastIndex) return null

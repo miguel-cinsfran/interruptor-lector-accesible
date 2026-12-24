@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -18,23 +19,22 @@ android {
         versionName = "1.0.0"
     }
 
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
     signingConfigs {
-        if (archivoFirma.exists()) {
-            val datos = Properties().apply {
-                archivoFirma.inputStream().use { load(it) }
-            }
-            val ruta = datos.getProperty("archivo")
-            val contrasena = datos.getProperty("contrasena")
-            val alias = datos.getProperty("alias")
-            if (ruta != null && contrasena != null && alias != null) {
-                create("release") {
-                    storeFile = rootProject.file(ruta).let {
-                        if (it.exists()) it else rootProject.file("firma/$ruta")
-                    }
-                    storePassword = contrasena
-                    keyAlias = alias
-                    keyPassword = contrasena
+        if (archivoFirma.isFile) {
+            create("firma") {
+                val propiedades = Properties().apply {
+                    archivoFirma.inputStream().use { load(it) }
                 }
+                val ruta = File(propiedades.getProperty("archivo"))
+                storeFile = if (ruta.isAbsolute) ruta else rootProject.file(ruta)
+                storePassword = propiedades.getProperty("contrasena")
+                keyAlias = propiedades.getProperty("alias")
+                keyPassword = propiedades.getProperty("contrasena")
             }
         }
     }
@@ -44,17 +44,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfigs.findByName("release")?.let { signingConfig = it }
+            if (archivoFirma.isFile) {
+                signingConfig = signingConfigs.getByName("firma")
+            }
         }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -71,10 +64,11 @@ gradle.projectsEvaluated {
         "compileDebugKotlin",
         "bundleDebugClassesToRuntimeJar",
         "compileDebugUnitTestKotlin",
-        "compileDebugUnitTestJavaWithJavac"
+        "compileDebugUnitTestJavaWithJavac",
     ))
     prueba.testClassesDirs = files(provider { original.testClassesDirs.files })
     prueba.classpath = files(provider { original.classpath.files })
+    prueba.useJUnit()
 }
 
 tasks.withType<Test>().configureEach {

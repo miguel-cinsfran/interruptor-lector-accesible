@@ -1,8 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TemaInterruptor" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/fondo_apagado</item>
-        <item name="android:colorAccent">@color/control</item>
-        <item name="android:textColorPrimary">@color/texto_apagado</item>
+    <style name="TemaInterruptor" parent="android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:windowBackground">@color/fondo_desactivado</item>
     </style>
 </resources>

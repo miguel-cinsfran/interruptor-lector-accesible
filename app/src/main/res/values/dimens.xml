@@ -1,11 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="margen">24dp</dimen>
-    <dimen name="espacio">24dp</dimen>
+    <dimen name="separacion">32dp</dimen>
     <dimen name="espacio_corto">12dp</dimen>
-    <dimen name="alto_boton">72dp</dimen>
+    <dimen name="esquinas_boton">32dp</dimen>
+    <dimen name="contorno_foco">3dp</dimen>
+    <dimen name="alto_minimo_boton">96dp</dimen>
     <dimen name="alto_control">56dp</dimen>
-    <dimen name="texto_estado">28sp</dimen>
-    <dimen name="texto_boton">22sp</dimen>
-    <dimen name="texto_cuerpo">20sp</dimen>
 </resources>

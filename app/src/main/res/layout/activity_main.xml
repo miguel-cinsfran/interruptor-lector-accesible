@@ -1,50 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/raiz"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="@color/fondo_apagado">
+    android:layout_height="match_parent">
+
+    <com.miguelcinsfran.interruptorlector.FondoEstado
+        android:id="@+id/fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
+        android:id="@+id/contenido"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:orientation="vertical"
         android:padding="@dimen/margen">
 
-        <TextView
-            android:id="@+id/estado"
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="@dimen/texto_estado"
-            android:accessibilityLiveRegion="polite" />
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none">
 
-        <Button
-            android:id="@+id/boton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/alto_boton"
-            android:layout_marginTop="@dimen/espacio"
-            android:textSize="@dimen/texto_boton"
-            android:text="@string/boton_encender" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-        <Switch
-            android:id="@+id/gesto"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/alto_control"
-            android:layout_marginTop="@dimen/espacio"
-            android:textSize="@dimen/texto_cuerpo"
-            android:text="@string/gesto_titulo"
-            android:trackTint="@color/control_gesto"
-            android:thumbTint="@color/pulgar_gesto" />
+                <TextView
+                    android:id="@+id/estado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="start|bottom"
+                    android:lineSpacingMultiplier="1.0"
+                    android:text="@string/sin_lector"
+                    android:textFontWeight="500"
+                    android:textSize="36sp" />
 
-        <TextView
-            android:id="@+id/explicacion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/espacio_corto"
-            android:textSize="@dimen/texto_cuerpo"
-            android:text="@string/gesto_explicacion" />
+                <Button
+                    android:id="@+id/boton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/separacion"
+                    android:elevation="0dp"
+                    android:gravity="center"
+                    android:minHeight="@dimen/alto_minimo_boton"
+                    android:stateListAnimator="@null"
+                    android:text="@string/boton_encender"
+                    android:textAllCaps="false"
+                    android:textFontWeight="500"
+                    android:textSize="28sp" />
+
+                <Switch
+                    android:id="@+id/gesto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/separacion"
+                    android:minHeight="@dimen/alto_control"
+                    android:text="@string/gesto_titulo"
+                    android:textFontWeight="500"
+                    android:textSize="20sp"
+                    android:thumbTint="@color/pulgar_gesto"
+                    android:trackTint="@color/control_gesto" />
+
+                <TextView
+                    android:id="@+id/explicacion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espacio_corto"
+                    android:text="@string/gesto_explicacion"
+                    android:textSize="20sp" />
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
-</ScrollView>
+</FrameLayout>

@@ -106,11 +106,14 @@ class Lectores(private val contexto: Context) {
 
     private fun ultimoVisto(): String? = preferencias.getString(CLAVE_ULTIMO, null)
 
-    private fun leerLista(): String? = try {
-        Settings.Secure.getString(resolutor, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-    } catch (_: SecurityException) {
-        falloSeguridad = true
-        null
+    private fun leerLista(): String? {
+        val valor = try {
+            Settings.Secure.getString(resolutor, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+        } catch (_: SecurityException) {
+            falloSeguridad = true
+            return ListaServicios.ajustesSeguros(null, true)
+        }
+        return ListaServicios.ajustesSeguros(valor, false)
     }
 
     private fun escribir(resultado: ResultadoLista): Boolean = try {

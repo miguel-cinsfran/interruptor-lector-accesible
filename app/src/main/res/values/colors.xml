@@ -1,12 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fondo_encendido">#E8F5E9</color>
-    <color name="fondo_apagado">#F0F0F0</color>
-    <color name="texto_encendido">#144116</color>
-    <color name="texto_apagado">#212121</color>
-    <color name="disco_encendido">#2E7D32</color>
-    <color name="disco_apagado">#616161</color>
-    <color name="control">#2E7D32</color>
-    <color name="pulgar">#1B5E20</color>
-    <color name="icono_simbolo">#FFFFFF</color>
+    <color name="fondo_activado">#FFC94A</color>
+    <color name="disco_activado">#F2703D</color>
+    <color name="texto_activado">#2B1D00</color>
+    <color name="boton_activado">#2B1D00</color>
+    <color name="texto_boton_activado">#FFE9BE</color>
+    <color name="fondo_desactivado">#12343B</color>
+    <color name="disco_desactivado">#2A6470</color>
+    <color name="texto_desactivado">#F3EFE0</color>
+    <color name="boton_desactivado">#FFC94A</color>
+    <color name="texto_boton_desactivado">#12343B</color>
 </resources>
