@@ -33,6 +33,8 @@ usa internet.
 
 ## Instalación
 
+El APK se descarga de
+[Releases](https://github.com/miguel-cinsfran/interruptor-lector-accesible/releases/latest).
 Hace falta Android 10 o posterior y una computadora con `adb`. El permiso se
 da una sola vez, con la depuración USB activada:
 
