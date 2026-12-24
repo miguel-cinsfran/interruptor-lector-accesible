@@ -34,6 +34,9 @@ private val OSCURO = listOf(
 
 private data class ReglaColor(val activo: Boolean?, val marcado: Boolean?, val color: String)
 
+private const val STATE_ENABLED = 16842910
+private const val STATE_CHECKED = 16842912
+
 private data class Margen(
     val izquierda: Int,
     val derecha: Int,
@@ -268,6 +271,55 @@ class ContrasteTest {
                 comprobarInterruptor(paleta, fondo, pista, pulgar, marcado, "encendido=$encendido")
             }
         }
+    }
+
+    @Test
+    fun estadosDelInterruptorResuelvenLosSelectores() {
+        for (encendido in listOf(true, false)) {
+            val paleta = leerColores(if (encendido) "values" else "values-night").toMap()
+            val fondo = paleta.getValue(
+                if (encendido) "fondo_activado" else "fondo_desactivado",
+            )
+            val pista = reglas(
+                "app/src/main/res/color/${if (encendido) "pista_encendida" else "pista_apagada"}.xml",
+            )
+            val pulgar = reglas(
+                "app/src/main/res/color/${if (encendido) "pulgar_encendido" else "pulgar_apagado"}.xml",
+            )
+            for (habilitado in listOf(true, false)) {
+                for (marcado in listOf(true, false)) {
+                    val estados = EstadosInterruptor.estados(
+                        habilitado, marcado, STATE_ENABLED, STATE_CHECKED,
+                    )
+                    val colorPista = paleta.getValue(pista.first { coincide(estados, it) }.color)
+                    val colorPulgar = paleta.getValue(pulgar.first { coincide(estados, it) }.color)
+                    val caso = "encendido=$encendido habilitado=$habilitado marcado=$marcado"
+                    assertEquals(
+                        "pista $caso",
+                        paleta.getValue(resolver(pista, habilitado, marcado)),
+                        colorPista,
+                    )
+                    assertEquals(
+                        "pulgar $caso",
+                        paleta.getValue(resolver(pulgar, habilitado, marcado)),
+                        colorPulgar,
+                    )
+                    val alrededor = if (marcado && habilitado) colorPista else fondo
+                    assertTrue(
+                        "pulgar contra alrededor $caso: ${contraste(colorPulgar, alrededor)}",
+                        contraste(colorPulgar, alrededor) >= 3.0,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun coincide(estados: IntArray, regla: ReglaColor): Boolean {
+        val requiere = regla.activo == true && STATE_ENABLED !in estados
+        val niega = regla.activo == false && STATE_ENABLED in estados
+        val marcadoRequerido = regla.marcado == true && STATE_CHECKED !in estados
+        val marcadoNegado = regla.marcado == false && STATE_CHECKED in estados
+        return !requiere && !niega && !marcadoRequerido && !marcadoNegado
     }
 
     private fun comprobarInterruptor(

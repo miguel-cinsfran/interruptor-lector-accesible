@@ -2,6 +2,18 @@ package com.miguelcinsfran.interruptorlector
 
 data class ResultadoLista(val lista: String, val accesibilidadActiva: Boolean)
 
+object EstadosInterruptor {
+    fun estados(
+        habilitado: Boolean,
+        marcado: Boolean,
+        attrHabilitado: Int,
+        attrMarcado: Int,
+    ): IntArray = buildList {
+        if (habilitado) add(attrHabilitado)
+        if (marcado) add(attrMarcado)
+    }.toIntArray()
+}
+
 object ListaServicios {
     fun ajustesSeguros(valor: String?, falloSeguridad: Boolean): String? =
         if (falloSeguridad) null else valor.orEmpty()
@@ -41,6 +53,8 @@ object ListaServicios {
 
     fun quitar(actual: String?, servicio: String): ResultadoLista =
         apagar(actual, listOf(servicio))
+
+    fun restaurar(valor: String?): ResultadoLista = resultado(separar(valor))
 
     private fun resultado(servicios: List<String>) =
         ResultadoLista(unir(servicios), servicios.isNotEmpty())

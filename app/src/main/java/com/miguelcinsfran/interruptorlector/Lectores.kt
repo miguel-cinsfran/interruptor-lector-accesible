@@ -59,7 +59,7 @@ class Lectores(private val contexto: Context) {
             lector = elegido,
             encendido = encendidos.isNotEmpty(),
             permiso = permisoConcedido(),
-            gestoActivo = estaEn(propio, lista)
+            gestoActivo = AtajoAndroid.interruptorActivo(lista, leerAtajo(), propio)
         )
     }
 
@@ -94,17 +94,70 @@ class Lectores(private val contexto: Context) {
         return CambioLector(pidioEncender, logrado, encendidoFinal)
     }
 
-    fun cambiarGesto(activar: Boolean): Boolean {
+    fun activarGesto(): Boolean {
         val lista = leerLista() ?: return false
-        val resultado = if (activar) {
-            ListaServicios.encender(lista, propio)
-        } else {
-            ListaServicios.quitar(lista, propio)
-        }
-        return escribir(resultado)
+        val decision = AtajoAndroid.activar(
+            lista, leerAtajo(), guardadoSiExiste(), propio,
+        )
+        val agregado = escribir(ResultadoLista(decision.lista, decision.accesibilidadActiva)) &&
+            estaEn(propio, leerLista())
+        if (!agregado) return false
+        if (decision.guardarNuevo) guardarAtajo(decision.guardado)
+        if (escribirAtajo(decision.atajoFinal)) return true
+        escribir(ListaServicios.restaurar(decision.listaOriginal))
+        if (decision.guardarNuevo) borrarGuardadoAtajo()
+        return false
+    }
+
+    fun desactivarGesto(): Boolean {
+        val repuesto = AtajoAndroid.reponer(leerAtajo(), guardadoSiExiste())
+        if (!escribirAtajo(repuesto)) return false
+        val lista = leerLista() ?: return false
+        return escribir(ListaServicios.quitar(lista, propio))
+    }
+
+    fun reponerAtajoSiCorresponde() {
+        if (!preferencias.getBoolean(CLAVE_ATAJO_GUARDADO, false)) return
+        if (estaEn(propio, leerLista())) return
+        val actual = leerAtajo()
+        val repuesto = AtajoAndroid.reponer(actual, guardadoSiExiste())
+        if (repuesto != actual) escribirAtajo(repuesto)
     }
 
     private fun ultimoVisto(): String? = preferencias.getString(CLAVE_ULTIMO, null)
+
+    private fun guardadoSiExiste(): String? =
+        if (preferencias.getBoolean(CLAVE_ATAJO_GUARDADO, false)) {
+            preferencias.getString(CLAVE_ATAJO, null)
+        } else {
+            null
+        }
+
+    private fun guardarAtajo(valor: String?) {
+        preferencias.edit()
+            .putBoolean(CLAVE_ATAJO_GUARDADO, true)
+            .putString(CLAVE_ATAJO, valor)
+            .apply()
+    }
+
+    private fun borrarGuardadoAtajo() {
+        preferencias.edit().remove(CLAVE_ATAJO_GUARDADO).remove(CLAVE_ATAJO).apply()
+    }
+
+    private fun leerAtajo(): String? = try {
+        Settings.Secure.getString(resolutor, AtajoAndroid.CLAVE)
+    } catch (_: SecurityException) {
+        falloSeguridad = true
+        null
+    }
+
+    private fun escribirAtajo(valor: String?): Boolean = try {
+        Settings.Secure.putString(resolutor, AtajoAndroid.CLAVE, valor)
+        true
+    } catch (_: SecurityException) {
+        falloSeguridad = true
+        false
+    }
 
     private fun leerLista(): String? {
         val valor = try {
@@ -136,5 +189,7 @@ class Lectores(private val contexto: Context) {
 
     companion object {
         private const val CLAVE_ULTIMO = "ultimo_lector"
+        private const val CLAVE_ATAJO = "atajo_android"
+        private const val CLAVE_ATAJO_GUARDADO = "atajo_android_guardado"
     }
 }

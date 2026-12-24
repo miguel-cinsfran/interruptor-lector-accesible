@@ -69,13 +69,14 @@ class MainActivity : Activity() {
         boton.setOnClickListener { alTocarBoton() }
         gesto.setOnCheckedChangeListener { _, activar ->
             if (actualizando) return@setOnCheckedChangeListener
-            val ok = lectores.cambiarGesto(activar)
+            val ok = if (activar) lectores.activarGesto() else lectores.desactivarGesto()
             refrescar(fallo = !ok)
         }
     }
 
     override fun onResume() {
         super.onResume()
+        lectores.reponerAtajoSiCorresponde()
         registrarObservador()
         refrescar()
     }
@@ -177,10 +178,14 @@ class MainActivity : Activity() {
             }
         }
         observador = nuevo
-        contentResolver.registerContentObserver(
-            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
-            false, nuevo,
-        )
+        for (clave in listOf(
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            AtajoAndroid.CLAVE,
+        )) {
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(clave), false, nuevo,
+            )
+        }
     }
 
     private fun refrescar(fallo: Boolean = false) {
@@ -259,10 +264,9 @@ class MainActivity : Activity() {
     }
 
     private fun colorDe(id: Int, activo: Boolean, marcado: Boolean): Int {
-        val estados = buildList {
-            if (!activo) add(-android.R.attr.state_enabled)
-            if (marcado) add(android.R.attr.state_checked)
-        }.toIntArray()
+        val estados = EstadosInterruptor.estados(
+            activo, marcado, android.R.attr.state_enabled, android.R.attr.state_checked,
+        )
         return getColorStateList(id).getColorForState(estados, Color.TRANSPARENT)
     }
 
