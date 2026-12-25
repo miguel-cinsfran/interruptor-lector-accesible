@@ -20,7 +20,8 @@ La aplicación tiene dos pestañas:
   apaga nada en ese momento.
 
 El gesto funciona también con el teléfono bloqueado. El teléfono vibra una
-vez si el lector se enciende y dos si se apaga. La aplicación solo habla
+vez y suena un golpe si el lector se enciende, y vibra dos veces y suena dos
+golpes si se apaga. La aplicación solo habla
 cuando no pudo cambiarlo, para no encimarse con el lector.
 
 Mientras el gesto está activado, reemplaza al atajo de accesibilidad de

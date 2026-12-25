@@ -17,18 +17,18 @@ private fun raizAviso(): File {
 
 class AvisoTest {
     @Test
-    fun encenderSoloVibraUnaVez() {
-        assertEquals(AvisoDecidido(1, false), DecisionAviso.decidir(true, true))
+    fun encenderVibraUnaVezYDaUnGolpe() {
+        assertEquals(AvisoDecidido(1, 1, false), DecisionAviso.decidir(true, true))
     }
 
     @Test
-    fun apagarSoloVibraDosVeces() {
-        assertEquals(AvisoDecidido(2, false), DecisionAviso.decidir(true, false))
+    fun apagarVibraDosVecesYDaDosGolpes() {
+        assertEquals(AvisoDecidido(2, 2, false), DecisionAviso.decidir(true, false))
     }
 
     @Test
-    fun falloHablaSinVibrar() {
-        assertEquals(AvisoDecidido(0, true), DecisionAviso.decidir(false, false))
+    fun falloHablaSinVibrarNiGolpes() {
+        assertEquals(AvisoDecidido(0, 0, true), DecisionAviso.decidir(false, false))
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.miguelcinsfran.interruptorlector
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,13 +12,13 @@ import android.os.Vibrator
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 
-data class AvisoDecidido(val pulsos: Int, val hablar: Boolean)
+data class AvisoDecidido(val pulsos: Int, val golpes: Int, val hablar: Boolean)
 
 object DecisionAviso {
     fun decidir(logrado: Boolean, encendido: Boolean): AvisoDecidido = when {
-        !logrado -> AvisoDecidido(0, true)
-        encendido -> AvisoDecidido(1, false)
-        else -> AvisoDecidido(2, false)
+        !logrado -> AvisoDecidido(0, 0, true)
+        encendido -> AvisoDecidido(1, 1, false)
+        else -> AvisoDecidido(2, 2, false)
     }
 }
 
@@ -26,11 +27,45 @@ class Aviso(private val contexto: Context) {
     private var voz: TextToSpeech? = null
     private var pendiente: String? = null
     private var cerrado = false
+    private var sonido: SoundPool? = null
+    private var idUno = 0
+    private var idDos = 0
+    private val cargados = mutableSetOf<Int>()
+
+    fun cargarSonido() {
+        if (sonido != null) return
+        val atributos = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+            .build()
+        val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(atributos).build()
+        sonido = pool
+        pool.setOnLoadCompleteListener { _, _, id ->
+            manejador.post { cargados.add(id) }
+        }
+        idUno = pool.load(contexto, R.raw.gong_uno, 1)
+        idDos = pool.load(contexto, R.raw.gong_dos, 1)
+    }
+
+    fun soltarSonido() {
+        sonido?.release()
+        sonido = null
+        cargados.clear()
+        idUno = 0
+        idDos = 0
+    }
 
     fun avisar(cambio: CambioLector) {
         val decidido = DecisionAviso.decidir(cambio.logrado, cambio.encendidoFinal)
         if (decidido.pulsos > 0) vibrar(decidido.pulsos)
+        if (decidido.golpes > 0) sonar(decidido.golpes)
         if (decidido.hablar) hablar(contexto.getString(R.string.voz_fallo))
+    }
+
+    private fun sonar(golpes: Int) {
+        val id = if (golpes == 1) idUno else idDos
+        val pool = sonido
+        if (id == 0 || pool == null || id !in cargados) return
+        manejador.post { pool.play(id, 1f, 1f, 1, 0, 1f) }
     }
 
     fun cerrar() {

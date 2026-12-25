@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityEvent
 class ServicioTeclas : AccessibilityService() {
     private val gesto = Gesto()
     private val manejador = Handler(Looper.getMainLooper())
+    private val freno: Freno by lazy { FrenoVolumen(SesionMediaVolumen(this)) }
     private var aviso: Aviso? = null
     private var fotoVolumen: Map<Int, Int>? = null
     private var inicioVolumen = 0L
@@ -26,7 +27,10 @@ class ServicioTeclas : AccessibilityService() {
     private val reponerCada = object : Runnable {
         override fun run() {
             val foto = fotoVolumen ?: return
-            if (SystemClock.uptimeMillis() - inicioVolumen > Volumen.TOPE_MS) return
+            if (SystemClock.uptimeMillis() - inicioVolumen > Volumen.TOPE_MS) {
+                freno.cerrar()
+                return
+            }
             reponer(foto)
             if (formado) manejador.postDelayed(this, Volumen.INTERVALO_MS)
         }
@@ -44,8 +48,12 @@ class ServicioTeclas : AccessibilityService() {
         val info = serviceInfo
         info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
         info.eventTypes = 0
-        info.feedbackType = 0
+        // HyperOS protege de la limpieza de recientes solo si hay feedback; 0 deja morir al servicio.
+        // No se pide respuesta hablada para no aparecer entre los lectores de pantalla.
+        info.feedbackType = AccessibilityServiceInfo.FEEDBACK_HAPTIC
         serviceInfo = info
+        conectado = true
+        aviso = Aviso(this).also { it.cargarSonido() }
         Lectores(this).guardarUltimoVisto()
     }
 
@@ -67,6 +75,8 @@ class ServicioTeclas : AccessibilityService() {
             }
             inicioVolumen = ahora
         }
+        if (DecisionFreno.abrirSi(respuesta.formado)) freno.abrir()
+        if (DecisionFreno.cerrarSi(respuesta.sueltoTodo, respuesta.cancelar)) freno.cerrar()
         if (respuesta.formado) {
             formado = true
             val demora = (respuesta.cumplirEn ?: ahora) - ahora
@@ -93,16 +103,15 @@ class ServicioTeclas : AccessibilityService() {
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        conectado = false
+        freno.cerrar()
+        aviso?.soltarSonido()
         Lectores(this).reponerAtajoSiCorresponde()
         return super.onUnbind(intent)
     }
 
     private fun cambiarYAvisar() {
-        val cambio = Lectores(this).cambiarLector()
-        aviso?.cerrar()
-        val nuevo = Aviso(this)
-        aviso = nuevo
-        nuevo.avisar(cambio)
+        aviso?.avisar(Lectores(this).cambiarLector())
     }
 
     private fun fotoDeVolumen(): Map<Int, Int> {
@@ -138,11 +147,21 @@ class ServicioTeclas : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        conectado = false
+        freno.cerrar()
         manejador.removeCallbacksAndMessages(null)
+        aviso?.soltarSonido()
         aviso?.cerrar()
+        aviso = null
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
+
+    companion object {
+        @Volatile
+        var conectado: Boolean = false
+            private set
+    }
 }

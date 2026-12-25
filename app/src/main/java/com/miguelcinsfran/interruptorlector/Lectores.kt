@@ -4,6 +4,9 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 
@@ -23,6 +26,7 @@ data class CambioLector(
 
 class Lectores(private val contexto: Context) {
     private val resolutor = contexto.contentResolver
+    private val manejador = Handler(Looper.getMainLooper())
     private val preferencias = contexto.createDeviceProtectedStorageContext()
         .getSharedPreferences("lector_visto", Context.MODE_PRIVATE)
     private val propio = ComponentName(contexto, ServicioTeclas::class.java).flattenToString()
@@ -66,6 +70,40 @@ class Lectores(private val contexto: Context) {
             permiso = permisoConcedido(),
             gestoActivo = AtajoAndroid.interruptorActivo(lista, leerAtajo(), propio)
         )
+    }
+
+    fun listaActual(): String? = leerLista()
+    fun atajoActual(): String? = leerAtajo()
+    fun componentePropio(): String = propio
+
+    fun revivirServicio(decision: DecisionRevivir, alTerminar: (Boolean) -> Unit) {
+        if (!decision.intentar) return
+        if (!escribir(ListaServicios.restaurar(decision.listaIntermedia))) {
+            alTerminar(false)
+            return
+        }
+        var terminado = false
+        val observador = object : ContentObserver(manejador) {
+            override fun onChange(selfChange: Boolean) {
+                if (terminado || leerLista() != decision.listaIntermedia) return
+                terminado = true
+                resolutor.unregisterContentObserver(this)
+                manejador.postDelayed({
+                    alTerminar(escribir(ListaServicios.restaurar(decision.listaFinal)))
+                }, 250L)
+            }
+        }
+        resolutor.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+            false, observador,
+        )
+        manejador.postDelayed({
+            if (terminado) return@postDelayed
+            terminado = true
+            resolutor.unregisterContentObserver(observador)
+            escribir(ListaServicios.restaurar(decision.listaFinal))
+            alTerminar(false)
+        }, 1500L)
     }
 
     fun elegidoGuardado(): String? = preferencias.getString(CLAVE_ELEGIDO, null)

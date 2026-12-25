@@ -15,4 +15,5 @@
     <string name="tab_configuracion">Configuración</string>
     <string name="rol_pestana">pestaña</string>
     <string name="titulo_lector">Lector que se enciende</string>
+    <string name="revivir_fallo">No se pudo activar el gesto.</string>
 </resources>

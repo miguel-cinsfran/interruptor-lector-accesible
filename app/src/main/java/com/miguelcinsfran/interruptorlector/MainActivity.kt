@@ -22,16 +22,6 @@ import android.widget.Switch
 import android.widget.TextView
 import android.window.OnBackInvokedDispatcher
 
-object MensajeCambio {
-    enum class Destino { NINGUNO, INICIO, CONFIGURACION }
-
-    fun destino(esGesto: Boolean, logrado: Boolean): Destino = when {
-        logrado -> Destino.NINGUNO
-        esGesto -> Destino.CONFIGURACION
-        else -> Destino.INICIO
-    }
-}
-
 class MainActivity : Activity() {
     private lateinit var raiz: View
     private lateinit var contenido: View
@@ -66,6 +56,9 @@ class MainActivity : Activity() {
     private var switchHabilitado = true
     private var activadoActual = false
     private var falloGestoPendiente = false
+    private var falloRevivir = false
+    private var reviviendo = false
+    private lateinit var revividor: Revividor
     private var colorTexto = 0
     private var colorBoton = 0
     private var colorTextoBoton = 0
@@ -106,6 +99,7 @@ class MainActivity : Activity() {
             if (actualizando) return@setOnCheckedChangeListener
             val ok = if (activar) lectores.activarGesto() else lectores.desactivarGesto()
             falloGestoPendiente = !ok
+            if (ok) falloRevivir = false
             refrescar()
         }
         if (Build.VERSION.SDK_INT >= 33) {
@@ -113,7 +107,18 @@ class MainActivity : Activity() {
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT,
             ) { alVolver() }
         }
+        revividor = Revividor(lectores, { silenciar(it) }, {
+            falloRevivir = true
+            refrescar()
+        })
+        revividor.restaurarEstado(savedInstanceState?.getBoolean(CLAVE_REVIVIR) ?: false)
+        revividor.programar()
         mostrarPestaña(pestaña)
+    }
+
+    override fun onDestroy() {
+        revividor.cancelar()
+        super.onDestroy()
     }
 
     @Deprecated("Se usa OnBackInvokedDispatcher desde Android 13")
@@ -123,6 +128,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(CLAVE_PESTANA, pestaña)
+        outState.putBoolean(CLAVE_REVIVIR, revividor.estado())
         super.onSaveInstanceState(outState)
     }
 
@@ -163,11 +169,27 @@ class MainActivity : Activity() {
         refrescar()
     }
 
+    private fun silenciar(activo: Boolean) {
+        reviviendo = activo
+        val region = if (activo || pestaña != BarraPestanas.INICIO) {
+            View.ACCESSIBILITY_LIVE_REGION_NONE
+        } else {
+            View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        textoEstado.accessibilityLiveRegion = region
+        falloGesto.accessibilityLiveRegion = region
+        avisoInicio.accessibilityLiveRegion = region
+        avisoConfig.accessibilityLiveRegion = region
+    }
+
     private fun alTocarBoton() {
         val anterior = activadoActual
         val teniaFoco = boton.hasFocus()
         val cambio = lectores.cambiarLector()
-        if (cambio.logrado) falloGestoPendiente = false
+        if (cambio.logrado) {
+            falloGestoPendiente = false
+            falloRevivir = false
+        }
         refrescar(falloBoton = !cambio.logrado)
         if (activadoActual != anterior) {
             val confirmacion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -250,6 +272,7 @@ class MainActivity : Activity() {
     }
 
     private fun refrescar(falloBoton: Boolean = false) {
+        if (reviviendo) return
         val actual = lectores.estado()
         lectores.guardarUltimoVisto()
         val destinoBoton = MensajeCambio.destino(false, !falloBoton)
@@ -262,7 +285,11 @@ class MainActivity : Activity() {
         val permisoVisible = if (actual.permiso) View.GONE else View.VISIBLE
         avisoInicio.visibility = permisoVisible
         avisoConfig.visibility = permisoVisible
-        if (destinoGesto == MensajeCambio.Destino.CONFIGURACION) {
+        if (falloRevivir) {
+            val mensaje = getString(R.string.revivir_fallo)
+            if (falloGesto.text != mensaje) falloGesto.text = mensaje
+            falloGesto.visibility = View.VISIBLE
+        } else if (destinoGesto == MensajeCambio.Destino.CONFIGURACION) {
             if (falloGesto.visibility != View.VISIBLE) {
                 falloGesto.text = getString(R.string.no_se_pudo)
                 falloGesto.visibility = View.VISIBLE
@@ -338,5 +365,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val CLAVE_PESTANA = "pestana_actual"
+        private const val CLAVE_REVIVIR = "intento_revivir"
     }
 }
