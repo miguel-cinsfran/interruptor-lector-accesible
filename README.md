@@ -1,7 +1,7 @@
 # Interruptor de lector accesible
 
 Aplicación de Android que enciende o apaga el lector de pantalla con un
-botón o manteniendo apretadas las dos teclas de volumen durante un segundo.
+botón o manteniendo apretadas las dos teclas de volumen un momento.
 
 Nació de una falla concreta. En un Redmi Note 14 Pro, las llamadas y los
 mensajes dejaban de sonar a las pocas horas de reiniciar y el teléfono solo
@@ -19,11 +19,12 @@ La aplicación tiene dos pestañas:
   qué lector se enciende, entre los instalados. Elegir uno no enciende ni
   apaga nada en ese momento.
 
-El gesto funciona también con el teléfono bloqueado, siempre que la pantalla
-esté encendida. El teléfono vibra una
-vez y suena un golpe si el lector se enciende, y vibra dos veces y suena dos
-golpes si se apaga. La aplicación solo habla
-cuando no pudo cambiarlo, para no encimarse con el lector.
+Las teclas no tienen que bajar a la vez: se puede apretar una, después la
+otra, y mantener las dos hasta que suene el aviso. El gesto funciona también
+con el teléfono bloqueado, siempre que la pantalla esté encendida. El teléfono
+vibra una vez y suena un golpe si el lector se enciende, y vibra dos veces y
+suena dos golpes si se apaga. La aplicación solo habla cuando no pudo
+cambiarlo, para no encimarse con el lector.
 
 Mientras el gesto está activado, reemplaza al atajo de accesibilidad de
 Android; al desactivarlo, ese atajo vuelve como estaba. El volumen queda igual

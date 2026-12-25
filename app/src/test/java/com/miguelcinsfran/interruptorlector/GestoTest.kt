@@ -2,7 +2,6 @@ package com.miguelcinsfran.interruptorlector
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,12 +23,12 @@ class GestoTest {
     }
 
     @Test
-    fun apretonSeCumpleAlSegundoSinSoltar() {
+    fun apretonSeCumpleSinSoltar() {
         val gesto = Gesto()
         val formado = apreton(gesto, arriba, abajo)
         assertTrue(formado.formado)
         assertTrue(formado.consumir)
-        assertEquals(2020L, formado.cumplirEn)
+        assertEquals(1020L + Teclas.DURACION_MS, formado.cumplirEn)
         assertTrue(gesto.cumplir())
         assertFalse(gesto.evento(arriba, false, 2021).consumir)
         val ultimo = gesto.evento(abajo, false, 2022)
@@ -38,31 +37,39 @@ class GestoTest {
     }
 
     @Test
-    fun soltarA999MsCancela() {
+    fun soltarAntesDeTiempoCancela() {
         val gesto = Gesto()
-        val formado = apreton(gesto, arriba, abajo, separacion = 0L)
-        assertEquals(2000L, formado.cumplirEn)
-        val cancelado = gesto.evento(arriba, false, 1999)
+        val limite = apreton(gesto, arriba, abajo, separacion = 0L).cumplirEn!!
+        val cancelado = gesto.evento(arriba, false, limite - 1)
         assertTrue(cancelado.cancelar)
         assertFalse(cancelado.consumir)
         assertFalse(gesto.cumplir())
-        val ultimo = gesto.evento(abajo, false, 2000)
+        val ultimo = gesto.evento(abajo, false, limite)
         assertTrue(ultimo.consumir)
         assertTrue(ultimo.sueltoTodo)
     }
 
     @Test
-    fun segundaTeclaA301MsNoFormaApreton() {
-        val gesto = Gesto()
-        assertTrue(gesto.evento(arriba, true, 0).inicio)
-        val segunda = gesto.evento(abajo, true, 301)
-        assertFalse(segunda.formado)
-        assertFalse(segunda.consumir)
-        assertNull(segunda.cumplirEn)
-        assertFalse(gesto.evento(arriba, false, 400).consumir)
-        assertTrue(gesto.evento(abajo, false, 401).sueltoTodo)
-        assertTrue(apreton(gesto, abajo, arriba, inicio = 1000L, separacion = 10L).formado)
-        assertTrue(gesto.cumplir())
+    fun alcanzaConLoQueSeSostieneDeVerdad() {
+        // Apretones medidos en un teléfono real que con un segundo entero no llegaban.
+        for (sostenido in listOf(864L, 931L)) {
+            val formado = apreton(Gesto(), arriba, abajo, separacion = 0L)
+            assertTrue(formado.cumplirEn!! < 1000L + sostenido)
+        }
+    }
+
+    @Test
+    fun laSegundaTeclaPuedeLlegarTardeEnLosDosOrdenes() {
+        for ((primero, segundo) in listOf(arriba to abajo, abajo to arriba)) {
+            for (separacion in listOf(0L, 212L, 301L, 3000L, Volumen.TOPE_MS)) {
+                val gesto = Gesto()
+                val formado = apreton(gesto, primero, segundo, separacion = separacion)
+                assertTrue("separación $separacion", formado.formado)
+                assertTrue(formado.consumir)
+                assertEquals(1000L + separacion + Teclas.DURACION_MS, formado.cumplirEn)
+                assertTrue(gesto.cumplir())
+            }
+        }
     }
 
     @Test
@@ -171,20 +178,31 @@ class GestoTest {
     }
 
     @Test
-    fun trasCancelarNoCuentaHastaSoltarLasDos() {
+    fun siSeResbalaUnaTeclaSeRetomaSinSoltarLaOtra() {
+        for ((resbala, queda) in listOf(arriba to abajo, abajo to arriba)) {
+            val gesto = Gesto()
+            assertTrue(apreton(gesto, arriba, abajo).formado)
+            assertTrue(gesto.evento(resbala, false, 1300).cancelar)
+            assertFalse(gesto.cumplir())
+            val vuelve = gesto.evento(resbala, true, 1400)
+            assertTrue(vuelve.inicio)
+            assertTrue(vuelve.formado)
+            assertTrue(vuelve.consumir)
+            assertEquals(1400L + Teclas.DURACION_MS, vuelve.cumplirEn)
+            assertTrue(gesto.cumplir())
+            assertTrue(gesto.evento(resbala, false, 2500).consumir)
+            val ultimo = gesto.evento(queda, false, 2501)
+            assertEquals(queda == abajo, ultimo.consumir)
+            assertTrue(ultimo.sueltoTodo)
+        }
+    }
+
+    @Test
+    fun sostenerSinSoltarCambiaUnaSolaVez() {
         val gesto = Gesto()
-        assertTrue(apreton(gesto, arriba, abajo, inicio = 1000, separacion = 20).formado)
-        val suelta = gesto.evento(arriba, false, 1500)
-        assertTrue(suelta.cancelar)
-        val rebaja = gesto.evento(arriba, true, 1600)
-        assertFalse(rebaja.inicio)
-        assertFalse(rebaja.formado)
-        assertFalse(rebaja.consumir)
-        assertFalse(gesto.cumplir())
-        assertFalse(gesto.evento(arriba, false, 2100).consumir)
-        assertTrue(gesto.evento(abajo, false, 2101).sueltoTodo)
-        assertTrue(apreton(gesto, arriba, abajo, inicio = 3000).formado)
+        apreton(gesto, arriba, abajo)
         assertTrue(gesto.cumplir())
+        assertFalse(gesto.cumplir())
     }
 
     @Test

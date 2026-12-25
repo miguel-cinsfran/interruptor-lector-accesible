@@ -3,8 +3,8 @@ package com.miguelcinsfran.interruptorlector
 object Teclas {
     const val VOLUMEN_ARRIBA = 24
     const val VOLUMEN_ABAJO = 25
-    const val LIMITE_SEGUNDA_MS = 300L
-    const val DURACION_MS = 1000L
+    // Android pide un segundo; hay apretones reales, hechos a propósito, que duran menos de 900 ms.
+    const val DURACION_MS = 600L
 }
 
 object DecisionFin {
@@ -25,11 +25,9 @@ data class RespuestaTecla(
 
 class Gesto {
     private val abajadas = mutableSetOf<Int>()
-    private var primera: Int? = null
-    private var segunda: Int? = null
+    private val consumidas = mutableSetOf<Int>()
     private var tiempoPrimera = 0L
     private var formado = false
-    private var segundaConsumida = false
     private var cumplido = false
     private var cancelado = false
 
@@ -42,7 +40,7 @@ class Gesto {
         if (repeticion || (codigo != Teclas.VOLUMEN_ARRIBA && codigo != Teclas.VOLUMEN_ABAJO)) {
             return RespuestaTecla()
         }
-        if (primera != null && tiempo - tiempoPrimera > Volumen.TOPE_MS) {
+        if (abajadas.isNotEmpty() && tiempo - tiempoPrimera > Volumen.TOPE_MS) {
             reiniciar()
             return if (abajo) alBajar(codigo, tiempo).copy(reiniciado = true)
             else RespuestaTecla(reiniciado = true)
@@ -51,62 +49,44 @@ class Gesto {
     }
 
     fun cumplir(): Boolean {
-        if (!formado || cumplido || cancelado || abajadas.size != 2) return false
+        if (!formado || cumplido || abajadas.size != 2) return false
         cumplido = true
         return true
     }
 
     fun reiniciar() {
         abajadas.clear()
-        primera = null
-        segunda = null
+        consumidas.clear()
         tiempoPrimera = 0L
         formado = false
-        segundaConsumida = false
         cumplido = false
         cancelado = false
     }
 
     private fun alBajar(codigo: Int, tiempo: Long): RespuestaTecla {
-        if (cumplido) {
-            reiniciar()
-            abajadas.add(codigo)
-            primera = codigo
-            tiempoPrimera = tiempo
-            return RespuestaTecla(inicio = true, reiniciado = true)
-        }
-        if (codigo in abajadas) {
-            reiniciar()
-            abajadas.add(codigo)
-            primera = codigo
-            tiempoPrimera = tiempo
-            return RespuestaTecla(inicio = true, reiniciado = true)
-        }
-        if (cancelado && abajadas.isNotEmpty()) return RespuestaTecla()
-        if (abajadas.isEmpty()) {
-            reiniciar()
-            abajadas.add(codigo)
-            primera = codigo
-            tiempoPrimera = tiempo
-            return RespuestaTecla(inicio = true)
-        }
-        val actual = primera ?: return RespuestaTecla()
+        val reiniciado = cumplido || codigo in abajadas
+        if (reiniciado) reiniciar()
+        val esPrimera = abajadas.isEmpty()
         abajadas.add(codigo)
-        if (codigo == actual || formado || tiempo - tiempoPrimera > Teclas.LIMITE_SEGUNDA_MS) {
-            return RespuestaTecla()
+        if (esPrimera) {
+            tiempoPrimera = tiempo
+            return RespuestaTecla(inicio = true, reiniciado = reiniciado)
         }
-        segunda = codigo
+        // La segunda vale aunque llegue tarde, y también si una se resbaló y vuelve.
+        val retomado = cancelado
+        cancelado = false
         formado = true
-        segundaConsumida = true
-        val limite = tiempo + Teclas.DURACION_MS
-        return RespuestaTecla(consumir = true, formado = true, cumplirEn = limite)
+        consumidas.add(codigo)
+        return RespuestaTecla(
+            consumir = true, inicio = retomado, formado = true,
+            cumplirEn = tiempo + Teclas.DURACION_MS,
+        )
     }
 
     private fun alSoltar(codigo: Int): RespuestaTecla {
-        if (codigo !in abajadas) return RespuestaTecla()
-        abajadas.remove(codigo)
-        val consumir = segundaConsumida && codigo == segunda
-        val cancelar = formado && !cumplido && !cancelado
+        if (!abajadas.remove(codigo)) return RespuestaTecla()
+        val consumir = consumidas.remove(codigo)
+        val cancelar = formado && !cumplido
         if (cancelar) {
             cancelado = true
             formado = false
