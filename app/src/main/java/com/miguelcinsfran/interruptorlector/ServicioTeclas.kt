@@ -12,35 +12,58 @@ import android.view.accessibility.AccessibilityEvent
 class ServicioTeclas : AccessibilityService() {
     private val gesto = Gesto()
     private val manejador = Handler(Looper.getMainLooper())
-    private val freno: Freno by lazy { FrenoVolumen(SesionMediaVolumen(this)) }
+    private val freno: Freno by lazy {
+        FrenoVolumen(SesionMediaVolumen(this) { manejador.post { alRepetir() } })
+    }
     private var aviso: Aviso? = null
-    private var fotoVolumen: Map<Int, Int>? = null
-    private var inicioVolumen = 0L
-    private var formado = false
-    private var reposicionPendiente = false
-    private var restaurarAlFallar = false
+    private lateinit var estado: EstadoTeclas
 
     private val completar = Runnable {
-        if (gesto.cumplir()) cambiarYAvisar()
+        if (!gesto.cumplir()) return@Runnable
+        estado.cumplido = true
+        cambiarYAvisar()
+        programarSilencio()
+    }
+
+    private val silencio = Runnable {
+        if (!estado.finalizado &&
+            DecisionFin.finPorSilencio(estado.cumplido, DecisionFin.SILENCIO_MS)
+        ) {
+            finalizar(ahora = true)
+        }
     }
 
     private val reponerCada = object : Runnable {
         override fun run() {
-            val foto = fotoVolumen ?: return
-            if (SystemClock.uptimeMillis() - inicioVolumen > Volumen.TOPE_MS) {
-                freno.cerrar()
+            val foto = estado.foto ?: return
+            if (estado.finalizado) return
+            if (SystemClock.uptimeMillis() - estado.inicio > Volumen.TOPE_MS) {
+                finalizar(ahora = true)
                 return
             }
             reponer(foto)
-            if (formado) manejador.postDelayed(this, Volumen.INTERVALO_MS)
+            if (estado.formado && !estado.finalizado) {
+                manejador.postDelayed(this, Volumen.INTERVALO_MS)
+            }
         }
     }
 
     private val reponerFinal = Runnable {
-        reposicionPendiente = false
-        fotoVolumen?.let(::reponer)
-        fotoVolumen = null
-        formado = false
+        estado.reposicionPendiente = false
+        estado.restaurarAlFallar = false
+        estado.foto?.let(::reponer)
+        estado.foto = null
+        freno.cerrar()
+        estado.formado = false
+        estado.cumplido = false
+        estado.finalizado = true
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        estado = EstadoTeclas(
+            manejador, freno, listOf(completar, silencio, reponerCada, reponerFinal),
+        )
     }
 
     override fun onServiceConnected() {
@@ -53,50 +76,44 @@ class ServicioTeclas : AccessibilityService() {
         info.feedbackType = AccessibilityServiceInfo.FEEDBACK_HAPTIC
         serviceInfo = info
         conectado = true
+        gesto.reiniciar()
+        estado.limpiarTodo()
+        aviso?.soltarSonido()
         aviso = Aviso(this).also { it.cargarSonido() }
         Lectores(this).guardarUltimoVisto()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.repeatCount > 0) return false
         val ahora = SystemClock.uptimeMillis()
         val respuesta = gesto.evento(
             event.keyCode,
             event.action == KeyEvent.ACTION_DOWN,
             event.eventTime,
+            repeticion = event.repeatCount > 0,
         )
+        if (respuesta.reiniciado) finalizar(ahora = true)
+        if (respuesta.cancelar) finalizar(ahora = true)
         if (respuesta.inicio) {
-            val nueva = if (reposicionPendiente) emptyMap() else fotoDeVolumen()
-            fotoVolumen = FotoVolumen.decidir(reposicionPendiente, nueva, fotoVolumen)
-            if (reposicionPendiente) {
-                manejador.removeCallbacks(reponerFinal)
-                reposicionPendiente = false
-                restaurarAlFallar = true
-            }
-            inicioVolumen = ahora
+            val nueva = if (respuesta.reiniciado) emptyMap() else fotoDeVolumen()
+            estado.foto = DecisionEstado.fotoAlEmpezar(
+                respuesta.reiniciado, estado.reposicionPendiente, estado.foto, nueva,
+            )
+            estado.inicio = ahora
+            estado.finalizado = false
         }
         if (DecisionFreno.abrirSi(respuesta.formado)) freno.abrir()
-        if (DecisionFreno.cerrarSi(respuesta.sueltoTodo, respuesta.cancelar)) freno.cerrar()
         if (respuesta.formado) {
-            formado = true
+            estado.formado = true
             val demora = (respuesta.cumplirEn ?: ahora) - ahora
             manejador.removeCallbacks(completar)
             manejador.postDelayed(completar, maxOf(0L, demora))
             manejador.postDelayed(reponerCada, Volumen.INTERVALO_MS)
         }
-        if (respuesta.cancelar) {
-            manejador.removeCallbacks(completar)
-            manejador.removeCallbacks(reponerCada)
-        }
-        if (respuesta.sueltoTodo) {
-            manejador.removeCallbacks(reponerCada)
-            if (formado || restaurarAlFallar) {
-                formado = false
-                restaurarAlFallar = false
-                reposicionPendiente = true
-                manejador.postDelayed(reponerFinal, Volumen.COLA_MS)
+        if (respuesta.sueltoTodo && !respuesta.reiniciado) {
+            if (estado.cumplido || estado.reposicionPendiente || estado.restaurarAlFallar) {
+                finalizar(ahora = false)
             } else {
-                fotoVolumen = null
+                estado.foto = null
             }
         }
         return respuesta.consumir
@@ -104,14 +121,32 @@ class ServicioTeclas : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         conectado = false
-        freno.cerrar()
+        estado.limpiarTodo()
         aviso?.soltarSonido()
         Lectores(this).reponerAtajoSiCorresponde()
         return super.onUnbind(intent)
     }
 
     private fun cambiarYAvisar() {
-        aviso?.avisar(Lectores(this).cambiarLector())
+        val cambio = Lectores(this).cambiarLector()
+        aviso?.avisar(DecisionAviso.decidir(cambio.logrado, cambio.encendidoFinal))
+    }
+
+    private fun programarSilencio() {
+        manejador.removeCallbacks(silencio)
+        manejador.postDelayed(silencio, DecisionFin.SILENCIO_MS)
+    }
+
+    private fun alRepetir() {
+        if (estado.cumplido && !estado.finalizado) programarSilencio()
+    }
+
+    private fun finalizar(ahora: Boolean) {
+        if (estado.finalizado) return
+        estado.finalizado = true
+        estado.limpiarTemporizadores()
+        if (ahora) reponerFinal.run()
+        else manejador.postDelayed(reponerFinal, Volumen.COLA_MS)
     }
 
     private fun fotoDeVolumen(): Map<Int, Int> {
@@ -148,8 +183,7 @@ class ServicioTeclas : AccessibilityService() {
 
     override fun onDestroy() {
         conectado = false
-        freno.cerrar()
-        manejador.removeCallbacksAndMessages(null)
+        estado.limpiarTodo()
         aviso?.soltarSonido()
         aviso?.cerrar()
         aviso = null

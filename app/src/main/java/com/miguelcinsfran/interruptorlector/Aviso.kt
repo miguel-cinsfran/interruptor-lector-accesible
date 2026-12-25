@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 
@@ -39,8 +40,8 @@ class Aviso(private val contexto: Context) {
             .build()
         val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(atributos).build()
         sonido = pool
-        pool.setOnLoadCompleteListener { _, _, id ->
-            manejador.post { cargados.add(id) }
+        pool.setOnLoadCompleteListener { _, estado, id ->
+            if (estado == 0) manejador.post { cargados.add(id) }
         }
         idUno = pool.load(contexto, R.raw.gong_uno, 1)
         idDos = pool.load(contexto, R.raw.gong_dos, 1)
@@ -54,8 +55,7 @@ class Aviso(private val contexto: Context) {
         idDos = 0
     }
 
-    fun avisar(cambio: CambioLector) {
-        val decidido = DecisionAviso.decidir(cambio.logrado, cambio.encendidoFinal)
+    fun avisar(decidido: AvisoDecidido) {
         if (decidido.pulsos > 0) vibrar(decidido.pulsos)
         if (decidido.golpes > 0) sonar(decidido.golpes)
         if (decidido.hablar) hablar(contexto.getString(R.string.voz_fallo))
@@ -65,7 +65,11 @@ class Aviso(private val contexto: Context) {
         val id = if (golpes == 1) idUno else idDos
         val pool = sonido
         if (id == 0 || pool == null || id !in cargados) return
-        manejador.post { pool.play(id, 1f, 1f, 1, 0, 1f) }
+        manejador.post {
+            if (pool.play(id, 1f, 1f, 1, 0, 1f) == 0) {
+                Log.w("Aviso", "No sonó el golpe del aviso")
+            }
+        }
     }
 
     fun cerrar() {

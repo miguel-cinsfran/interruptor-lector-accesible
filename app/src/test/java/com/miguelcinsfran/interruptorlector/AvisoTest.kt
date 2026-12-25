@@ -2,6 +2,7 @@ package com.miguelcinsfran.interruptorlector
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -44,6 +45,15 @@ class AvisoTest {
             "DecisionAviso solo decide si habla, no qué decir",
             Regex("\"[^\"]+\"").containsMatchIn(decision),
         )
+    }
+
+    @Test
+    fun cargaSoloConExitoYRegistraSiNoSono() {
+        val codigo = File(
+            raizAviso(), "app/src/main/java/com/miguelcinsfran/interruptorlector/Aviso.kt",
+        ).readText()
+        assertTrue("solo cuenta estado 0", "estado == 0" in codigo)
+        assertTrue("si play devuelve 0 se registra", "Log.w" in codigo)
     }
 
     @Test

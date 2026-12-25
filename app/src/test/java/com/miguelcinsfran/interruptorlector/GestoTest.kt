@@ -78,17 +78,68 @@ class GestoTest {
     }
 
     @Test
-    fun unaVezPorApretonHastaSoltarLasDos() {
+    fun despuesDeCumplirCualquierBajadaEmpiezaGestoNuevo() {
         val gesto = Gesto()
         assertTrue(apreton(gesto, arriba, abajo).formado)
         assertTrue(gesto.cumplir())
         val extra = gesto.evento(arriba, true, 2100)
-        assertFalse(extra.inicio)
+        assertTrue(extra.inicio)
+        assertTrue(extra.reiniciado)
         assertFalse(extra.consumir)
-        assertFalse(gesto.evento(arriba, false, 2200).consumir)
-        assertTrue(gesto.evento(abajo, false, 2201).sueltoTodo)
-        assertTrue(apreton(gesto, arriba, abajo, inicio = 3000L).formado)
+        val segunda = gesto.evento(abajo, true, 2120)
+        assertTrue(segunda.formado)
         assertTrue(gesto.cumplir())
+    }
+
+    @Test
+    fun sinNingunActionUpElGestoSiguienteFuncionaTresVeces() {
+        val gesto = Gesto()
+        var tiempo = 1000L
+        repeat(3) {
+            assertTrue(apreton(gesto, arriba, abajo, inicio = tiempo).formado)
+            assertTrue(gesto.cumplir())
+            val nueva = gesto.evento(arriba, true, tiempo + 1100)
+            assertTrue(nueva.inicio)
+            assertTrue(nueva.reiniciado)
+            assertFalse(nueva.consumir)
+            assertTrue(gesto.evento(abajo, true, tiempo + 1120).formado)
+            assertTrue(gesto.cumplir())
+            tiempo += 2200L
+        }
+    }
+
+    @Test
+    fun conUnSoloActionUpRecibidoElGestoSiguienteFunciona() {
+        val gesto = Gesto()
+        assertTrue(apreton(gesto, arriba, abajo).formado)
+        assertTrue(gesto.cumplir())
+        assertFalse(gesto.evento(arriba, false, 2021).sueltoTodo)
+        val nueva = gesto.evento(arriba, true, 2100)
+        assertTrue(nueva.inicio)
+        assertTrue(nueva.reiniciado)
+        assertTrue(gesto.evento(abajo, true, 2120).formado)
+        assertTrue(gesto.cumplir())
+    }
+
+    @Test
+    fun gestoViejoNoDejaFoto() {
+        val gesto = Gesto()
+        assertTrue(apreton(gesto, arriba, abajo).formado)
+        val vencido = gesto.evento(arriba, true, 1000L + Volumen.TOPE_MS + 1)
+        assertTrue(vencido.inicio)
+        assertTrue(vencido.reiniciado)
+        val vieja = mapOf(3 to 9)
+        val nueva = mapOf(3 to 12)
+        assertEquals(nueva, DecisionEstado.fotoAlEmpezar(true, true, vieja, nueva))
+        assertEquals(nueva, DecisionEstado.fotoAlEmpezar(false, false, vieja, nueva))
+        assertEquals(vieja, DecisionEstado.fotoAlEmpezar(false, true, vieja, nueva))
+    }
+
+    @Test
+    fun elSilencioSoloCierraDespuesDeCumplirse() {
+        assertFalse(DecisionFin.finPorSilencio(false, 1000L))
+        assertFalse(DecisionFin.finPorSilencio(true, DecisionFin.SILENCIO_MS - 1))
+        assertTrue(DecisionFin.finPorSilencio(true, DecisionFin.SILENCIO_MS))
     }
 
     @Test

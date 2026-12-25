@@ -12,7 +12,7 @@ interface Freno {
 
 object DecisionFreno {
     fun abrirSi(formado: Boolean): Boolean = formado
-    fun cerrarSi(sueltoTodo: Boolean, cancelar: Boolean): Boolean = sueltoTodo || cancelar
+    fun cerrarSi(cancelar: Boolean, vencido: Boolean): Boolean = cancelar || vencido
 }
 
 class FrenoVolumen(private val sesion: Freno) : Freno {
@@ -31,14 +31,20 @@ class FrenoVolumen(private val sesion: Freno) : Freno {
     }
 }
 
-class SesionMediaVolumen(private val contexto: Context) : Freno {
+class SesionMediaVolumen(
+    private val contexto: Context,
+    private val alRepetir: () -> Unit,
+) : Freno {
     private var sesion: MediaSession? = null
 
     override fun abrir() {
         val proveedor = object : VolumeProvider(
             VolumeProvider.VOLUME_CONTROL_RELATIVE, 0, 0,
         ) {
-            override fun onAdjustVolume(direction: Int) {}
+            override fun onAdjustVolume(direction: Int) {
+                alRepetir()
+            }
+
             override fun onSetVolumeTo(volume: Int) {}
         }
         sesion = MediaSession(contexto, "Interruptor de lector").apply {

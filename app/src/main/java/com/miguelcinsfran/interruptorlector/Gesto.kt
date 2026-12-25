@@ -7,6 +7,23 @@ object Teclas {
     const val DURACION_MS = 1000L
 }
 
+object DecisionFin {
+    const val SILENCIO_MS = 400L
+    fun finPorSilencio(cumplido: Boolean, desdeUltimaRepeticionMs: Long): Boolean =
+        cumplido && desdeUltimaRepeticionMs >= SILENCIO_MS
+}
+
+object DecisionEstado {
+    fun fotoAlEmpezar(
+        reiniciado: Boolean, pendiente: Boolean,
+        anterior: Map<Int, Int>?, nueva: Map<Int, Int>,
+    ): Map<Int, Int> = when {
+        reiniciado -> nueva
+        pendiente && !anterior.isNullOrEmpty() -> anterior
+        else -> nueva
+    }
+}
+
 data class RespuestaTecla(
     val consumir: Boolean = false,
     val inicio: Boolean = false,
@@ -14,6 +31,7 @@ data class RespuestaTecla(
     val cumplirEn: Long? = null,
     val cancelar: Boolean = false,
     val sueltoTodo: Boolean = false,
+    val reiniciado: Boolean = false,
 )
 
 class Gesto {
@@ -35,6 +53,11 @@ class Gesto {
         if (repeticion || (codigo != Teclas.VOLUMEN_ARRIBA && codigo != Teclas.VOLUMEN_ABAJO)) {
             return RespuestaTecla()
         }
+        if (primera != null && tiempo - tiempoPrimera > Volumen.TOPE_MS) {
+            reiniciar()
+            return if (abajo) alBajar(codigo, tiempo).copy(reiniciado = true)
+            else RespuestaTecla(reiniciado = true)
+        }
         return if (abajo) alBajar(codigo, tiempo) else alSoltar(codigo)
     }
 
@@ -48,6 +71,7 @@ class Gesto {
         abajadas.clear()
         primera = null
         segunda = null
+        tiempoPrimera = 0L
         formado = false
         segundaConsumida = false
         cumplido = false
@@ -55,9 +79,21 @@ class Gesto {
     }
 
     private fun alBajar(codigo: Int, tiempo: Long): RespuestaTecla {
-        if (codigo in abajadas || ((cumplido || cancelado) && abajadas.isNotEmpty())) {
-            return RespuestaTecla()
+        if (cumplido) {
+            reiniciar()
+            abajadas.add(codigo)
+            primera = codigo
+            tiempoPrimera = tiempo
+            return RespuestaTecla(inicio = true, reiniciado = true)
         }
+        if (codigo in abajadas) {
+            reiniciar()
+            abajadas.add(codigo)
+            primera = codigo
+            tiempoPrimera = tiempo
+            return RespuestaTecla(inicio = true, reiniciado = true)
+        }
+        if (cancelado && abajadas.isNotEmpty()) return RespuestaTecla()
         if (abajadas.isEmpty()) {
             reiniciar()
             abajadas.add(codigo)

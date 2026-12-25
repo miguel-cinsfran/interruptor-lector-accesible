@@ -20,11 +20,10 @@ class FrenoVolumenTest {
     }
 
     @Test
-    fun elFrenoSeCierraAlSoltarOAlCancelar() {
-        assertTrue(DecisionFreno.cerrarSi(sueltoTodo = true, cancelar = false))
-        assertTrue(DecisionFreno.cerrarSi(sueltoTodo = false, cancelar = true))
-        assertTrue(DecisionFreno.cerrarSi(sueltoTodo = true, cancelar = true))
-        assertFalse(DecisionFreno.cerrarSi(sueltoTodo = false, cancelar = false))
+    fun elFrenoSeCierraAlCancelarOAlVencer() {
+        assertTrue(DecisionFreno.cerrarSi(cancelar = true, vencido = false))
+        assertTrue(DecisionFreno.cerrarSi(cancelar = false, vencido = true))
+        assertFalse(DecisionFreno.cerrarSi(cancelar = false, vencido = false))
     }
 
     @Test
