@@ -21,7 +21,8 @@ El código de Android que toca el aviso y no lo cierra es común a todas las
 marcas, así que puede pasar en otros teléfonos. Solo se comprobó en ese Xiaomi,
 con HyperOS 3.
 
-Esta aplicación hace lo mismo que el atajo, pero cierra los sonidos que usa.
+Esta aplicación hace lo mismo que el atajo, pero usa siempre los mismos dos
+sonidos y no los acumula.
 
 ## Cómo funciona
 
