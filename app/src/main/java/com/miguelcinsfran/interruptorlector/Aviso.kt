@@ -22,9 +22,13 @@ object DecisionAviso {
         else -> AvisoDecidido(2, 2, false)
     }
 
-    fun textosDelFallo(permiso: Boolean): List<Int> =
-        if (permiso) listOf(R.string.voz_fallo)
-        else listOf(R.string.voz_fallo, R.string.sin_permiso)
+    fun textosDelFallo(medio: Medio, version: Int = Build.VERSION.SDK_INT): List<Int> =
+        if (medio != Medio.NINGUNO) listOf(R.string.voz_fallo)
+        else listOf(R.string.voz_fallo, loQueFalta(version))
+
+    fun loQueFalta(version: Int = Build.VERSION.SDK_INT): Int =
+        if (CambioPorAndroid.disponible(version)) R.string.falta_preparar
+        else R.string.sin_permiso
 }
 
 class Aviso(private val contexto: Context) {
@@ -67,7 +71,7 @@ class Aviso(private val contexto: Context) {
         if (decidido.pulsos > 0) vibrar(decidido.pulsos)
         if (decidido.golpes > 0) sonar(decidido.golpes)
         if (decidido.hablar) {
-            val textos = DecisionAviso.textosDelFallo(Lectores(contexto).permisoConcedido())
+            val textos = DecisionAviso.textosDelFallo(Lectores(contexto).medio())
             hablar(textos.joinToString(". ") { contexto.getString(it) })
         }
     }

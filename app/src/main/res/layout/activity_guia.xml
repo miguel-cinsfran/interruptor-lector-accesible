@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/guia_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fondo_desactivado"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/guia_contenido"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="@dimen/margen">
+
+        <ScrollView
+            android:id="@+id/guia_desplazable"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/guia_titulo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:textFontWeight="500"
+                    android:textColor="@color/texto_desactivado"
+                    android:textSize="28sp" />
+
+                <TextView
+                    android:id="@+id/guia_texto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/separacion"
+                    android:textColor="@color/texto_desactivado"
+                    android:textSize="20sp" />
+
+                <Button
+                    android:id="@+id/guia_accion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/separacion"
+                    android:background="@drawable/boton_guia"
+                    android:elevation="0dp"
+                    android:minHeight="@dimen/alto_control"
+                    android:stateListAnimator="@null"
+                    android:text="@string/guia_abrir_accesibilidad"
+                    android:textAllCaps="false"
+                    android:textColor="@color/texto_boton_desactivado"
+                    android:textFontWeight="500"
+                    android:textSize="20sp" />
+
+                <Button
+                    android:id="@+id/guia_accion_extra"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/separacion"
+                    android:background="@drawable/boton_guia"
+                    android:elevation="0dp"
+                    android:minHeight="@dimen/alto_control"
+                    android:stateListAnimator="@null"
+                    android:text="@string/guia_abrir_informacion"
+                    android:textAllCaps="false"
+                    android:textColor="@color/texto_boton_desactivado"
+                    android:textFontWeight="500"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/guia_estado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/separacion"
+                    android:accessibilityLiveRegion="polite"
+                    android:textFontWeight="500"
+                    android:textColor="@color/texto_desactivado"
+                    android:textSize="20sp" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/guia_barra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/espacio_corto">
+
+        <Button
+            android:id="@+id/guia_anterior"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/espacio_corto"
+            android:background="@drawable/boton_guia"
+            android:elevation="0dp"
+            android:minHeight="@dimen/alto_control"
+            android:stateListAnimator="@null"
+            android:text="@string/guia_salir"
+            android:textAllCaps="false"
+            android:textColor="@color/texto_boton_desactivado"
+            android:textFontWeight="500"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/guia_siguiente"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/boton_guia"
+            android:elevation="0dp"
+            android:minHeight="@dimen/alto_control"
+            android:stateListAnimator="@null"
+            android:text="@string/guia_siguiente"
+            android:textAllCaps="false"
+            android:textColor="@color/texto_boton_desactivado"
+            android:textFontWeight="500"
+            android:textSize="20sp" />
+    </LinearLayout>
+</LinearLayout>

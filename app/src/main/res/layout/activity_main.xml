@@ -165,30 +165,50 @@
                                 android:textSize="20sp"
                                 android:visibility="gone" />
 
-                            <TextView
-                                android:id="@+id/titulo_lector"
+                            <Button
+                                android:id="@+id/boton_guia"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/separacion"
-                                android:accessibilityHeading="true"
-                                android:text="@string/titulo_lector"
+                                android:elevation="0dp"
+                                android:minHeight="@dimen/alto_control"
+                                android:stateListAnimator="@null"
+                                android:text="@string/boton_guia"
+                                android:textAllCaps="false"
                                 android:textFontWeight="500"
                                 android:textSize="20sp" />
 
-                            <RadioGroup
-                                android:id="@+id/lectores"
+                            <LinearLayout
+                                android:id="@+id/seccion_lector"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/espacio_corto" />
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/sin_lectores"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/espacio_corto"
-                                android:text="@string/sin_lector"
-                                android:textSize="20sp"
-                                android:visibility="gone" />
+                                <TextView
+                                    android:id="@+id/titulo_lector"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/separacion"
+                                    android:accessibilityHeading="true"
+                                    android:text="@string/titulo_lector"
+                                    android:textFontWeight="500"
+                                    android:textSize="20sp" />
+
+                                <RadioGroup
+                                    android:id="@+id/lectores"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/espacio_corto" />
+
+                                <TextView
+                                    android:id="@+id/sin_lectores"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/espacio_corto"
+                                    android:text="@string/sin_lector"
+                                    android:textSize="20sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
                         </LinearLayout>
                     </ScrollView>
                 </LinearLayout>

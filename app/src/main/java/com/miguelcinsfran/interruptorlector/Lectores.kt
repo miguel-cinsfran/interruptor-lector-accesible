@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 
@@ -15,7 +16,8 @@ data class EstadoLector(
     val elegido: Lector?,
     val encendido: Boolean,
     val permiso: Boolean,
-    val gestoActivo: Boolean
+    val gestoActivo: Boolean,
+    val medio: Medio,
 )
 
 data class CambioLector(
@@ -63,13 +65,50 @@ class Lectores(private val contexto: Context) {
         val elegido = EleccionLector.elegir(
             instalados, encendidos.map { it.componente }, ultimoVisto(), elegidoGuardado(),
         )
+        val permiso = permisoConcedido()
+        val medio = medio()
+        // Sin permiso, el que se enciende es el asignado en Android y no el elegido aquí.
+        val lector = if (medio == Medio.ANDROID && encendidos.isEmpty()) {
+            lectorAsignado(instalados) ?: enUso
+        } else {
+            enUso
+        }
         return EstadoLector(
-            lector = enUso,
+            lector = lector,
             elegido = elegido,
             encendido = encendidos.isNotEmpty(),
-            permiso = permisoConcedido(),
-            gestoActivo = AtajoAndroid.interruptorActivo(lista, leerAtajo(), propio)
+            permiso = permiso,
+            gestoActivo = if (permiso) {
+                AtajoAndroid.interruptorActivo(lista, leerAtajo(), propio)
+            } else {
+                estaEn(propio, lista)
+            },
+            medio = medio,
         )
+    }
+
+    fun servicioEncendido(): Boolean = estaEn(propio, leerLista())
+
+    fun atajosAndroid(): AtajosAndroid = AtajosAndroid(
+        gesto = leerPublico("accessibility_gesture_targets"),
+        boton = leerPublico("accessibility_button_targets"),
+        teclas = leerPublico(AtajoAndroid.CLAVE),
+        porGestos = leerPublico("navigation_mode") == "2",
+    )
+
+    fun estadoAtajo(): EstadoAtajo =
+        CambioPorAndroid.estado(atajosAndroid(), lectoresInstalados().map { it.componente })
+
+    fun medio(): Medio =
+        CambioPorAndroid.medio(permisoConcedido(), ServicioTeclas.conectado, estadoAtajo())
+
+    /** Con las teclas asignadas también en Android, él cambia el lector y aquí sería la segunda vez. */
+    fun loCambiaAndroidSolo(): Boolean =
+        !permisoConcedido() && !AtajoAndroid.estaVacio(atajosAndroid().teclas)
+
+    private fun lectorAsignado(instalados: List<Lector>): Lector? {
+        val asignado = CambioPorAndroid.asignados(atajosAndroid()).singleOrNull() ?: return null
+        return instalados.firstOrNull { ListaServicios.mismoServicio(it.componente, asignado) }
     }
 
     fun listaActual(): String? = leerLista()
@@ -118,7 +157,56 @@ class Lectores(private val contexto: Context) {
         preferencias.edit().putString(CLAVE_ULTIMO, componente).apply()
     }
 
-    fun cambiarLector(): CambioLector {
+    fun cambiarLector(alTerminar: (CambioLector) -> Unit) {
+        if (permisoConcedido()) {
+            val cambio = cambiarConPermiso()
+            if (cambio.logrado || permisoConcedido()) {
+                alTerminar(cambio)
+                return
+            }
+        }
+        pedirAAndroid(alTerminar)
+    }
+
+    private fun pedirAAndroid(alTerminar: (CambioLector) -> Unit) {
+        val instalados = lectoresInstalados()
+        val encendidos = encendidosAhora(instalados)
+        val antes = encendidos.isNotEmpty()
+        val pedido = medio() == Medio.ANDROID &&
+            CambioPorAndroid.sePuedePedir(lectorAsignado(instalados)?.componente, encendidos) &&
+            ServicioTeclas.pedirCambio()
+        if (!pedido) {
+            alTerminar(CambioLector(!antes, false, antes))
+            return
+        }
+        esperarCambio(antes, alTerminar)
+    }
+
+    /** Android cambia el lector un momento después del pedido, o no lo cambia. */
+    fun esperarCambio(
+        antes: Boolean = encendidosAhora(lectoresInstalados()).isNotEmpty(),
+        alTerminar: (CambioLector) -> Unit,
+    ) {
+        val instalados = lectoresInstalados()
+        val limite = SystemClock.uptimeMillis() + ESPERA_ANDROID_MS
+        manejador.post(object : Runnable {
+            override fun run() {
+                val ahora = encendidosAhora(instalados).isNotEmpty()
+                if (ahora != antes || SystemClock.uptimeMillis() >= limite) {
+                    alTerminar(CambioLector(!antes, ahora != antes, ahora))
+                } else {
+                    manejador.postDelayed(this, 50L)
+                }
+            }
+        })
+    }
+
+    private fun encendidosAhora(instalados: List<Lector>): List<String> {
+        val lista = leerLista()
+        return instalados.map { it.componente }.filter { estaEn(it, lista) }
+    }
+
+    private fun cambiarConPermiso(): CambioLector {
         guardarUltimoVisto()
         val lista = leerLista() ?: return CambioLector(true, false, false)
         val instalados = lectoresInstalados()
@@ -215,6 +303,18 @@ class Lectores(private val contexto: Context) {
         false
     }
 
+    private fun leerPublico(clave: String): String? = try {
+        Settings.Secure.getString(resolutor, clave)
+    } catch (_: SecurityException) {
+        null
+    }
+
+    fun guiaVista(): Boolean = preferencias.getBoolean(CLAVE_GUIA, false)
+
+    fun marcarGuiaVista() {
+        preferencias.edit().putBoolean(CLAVE_GUIA, true).apply()
+    }
+
     private fun leerLista(): String? {
         val valor = try {
             Settings.Secure.getString(resolutor, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
@@ -244,6 +344,8 @@ class Lectores(private val contexto: Context) {
         ListaServicios.separar(lista).any { ListaServicios.mismoServicio(it, componente) }
 
     companion object {
+        private const val ESPERA_ANDROID_MS = 2000L
+        private const val CLAVE_GUIA = "guia_vista"
         private const val CLAVE_ULTIMO = "ultimo_lector"
         private const val CLAVE_ELEGIDO = "lector_elegido"
         private const val CLAVE_ATAJO = "atajo_android"

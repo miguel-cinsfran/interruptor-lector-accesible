@@ -17,15 +17,15 @@ La aplicación tiene dos pestañas:
 - *Inicio* muestra si el lector está encendido y un botón para cambiarlo.
 - *Configuración* activa o desactiva el gesto de las teclas y permite elegir
   qué lector se enciende, entre los instalados. Elegir uno no enciende ni
-  apaga nada en ese momento.
+  apaga nada en ese momento. Desde ahí también se abre la guía de preparación.
 
 Las teclas no tienen que bajar a la vez: se puede apretar una, después la
 otra, y mantener las dos hasta que suene el aviso. El gesto funciona también
 con el teléfono bloqueado, siempre que la pantalla esté encendida. El teléfono
 vibra una vez y suena un golpe si el lector se enciende, y vibra dos veces y
 suena dos golpes si se apaga. La aplicación solo habla cuando no pudo
-cambiarlo, para no encimarse con el lector, y dice si la causa es que falta el
-permiso.
+cambiarlo, para no encimarse con el lector, y dice si la causa es que falta
+preparar la aplicación.
 
 Mientras el gesto está activado, reemplaza al atajo de accesibilidad de
 Android; al desactivarlo, ese atajo vuelve como estaba. El volumen queda igual
@@ -38,24 +38,41 @@ usa internet.
 ## Instalación
 
 El APK se descarga de
-[Releases](https://github.com/miguel-cinsfran/interruptor-lector-accesible/releases/latest).
-Hace falta Android 10 o posterior y una computadora con `adb`. El permiso se
-da una sola vez, con la depuración USB activada:
+[Releases](https://github.com/miguel-cinsfran/interruptor-lector-accesible/releases/latest)
+y se instala desde el propio teléfono. Con Android 12 o posterior no hace falta
+una computadora.
+
+La primera vez se abre una guía de cuatro pasos. Cada uno dice qué hacer, abre
+la pantalla que corresponde y avisa cuando quedó hecho:
+
+1. Activar la aplicación en los ajustes de accesibilidad.
+2. Asignar al lector el *Gesto de accesibilidad* de Android, o el *Botón de
+   accesibilidad* si el teléfono se maneja con botones de navegación.
+3. Permitir que siga funcionando en segundo plano.
+4. Probar el gesto.
+
+Android no deja que una aplicación encienda otra por su cuenta. Lo que hace esta
+es pulsar por la persona el atajo de accesibilidad del paso 2, y Android cambia
+el lector. Por eso, con el *Gesto de accesibilidad* asignado, deslizar dos dedos
+hacia arriba desde el borde de abajo también lo cambia.
+
+### Con una computadora
+
+En Android 10 y 11 ese camino no existe, y la aplicación necesita un permiso que
+solo se da con `adb`, con la depuración USB activada:
 
     adb install interruptor-lector-accesible.apk
     adb shell pm grant com.miguelcinsfran.interruptorlector android.permission.WRITE_SECURE_SETTINGS
 
-Al activar el gesto por primera vez, Android pregunta si la aplicación puede
-seguir funcionando en segundo plano. Hay que aceptar: sin eso, algunos teléfonos
-la detienen y el gesto deja de responder.
+En versiones posteriores es opcional. Con el permiso, la aplicación cambia el
+lector directamente y permite elegir cuál. Si además se siguió la guía, el atajo
+de Android queda como respaldo.
 
-El permiso se conserva al reiniciar el teléfono y se pierde al desinstalar
-la aplicación. En los teléfonos Xiaomi, el segundo comando necesita que esté
-activada la opción *Depuración USB (Ajustes de seguridad)*.
-
-También se pierde, aunque es raro, si Android deshace por su cuenta una
-actualización del sistema de Google Play instalada antes de darlo. En ese caso
-se da otra vez con el mismo comando, sin reinstalar nada.
+El permiso se conserva al reiniciar el teléfono y se pierde al desinstalar la
+aplicación. También se pierde, aunque es raro, si Android deshace por su cuenta
+una actualización del sistema de Google Play instalada antes de darlo. En los
+teléfonos Xiaomi, el segundo comando necesita que esté activada la opción
+*Depuración USB (Ajustes de seguridad)*.
 
 ## Teléfonos probados
 

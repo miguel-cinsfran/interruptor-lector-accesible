@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#4012343B">
+    <item>
+        <selector>
+            <item android:state_focused="true">
+                <shape>
+                    <solid android:color="@color/boton_desactivado" />
+                    <corners android:radius="@dimen/esquinas_boton" />
+                    <stroke
+                        android:width="@dimen/contorno_foco"
+                        android:color="@color/texto_desactivado" />
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <solid android:color="@color/boton_desactivado" />
+                    <corners android:radius="@dimen/esquinas_boton" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

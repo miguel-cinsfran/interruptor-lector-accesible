@@ -2,6 +2,7 @@ package com.miguelcinsfran.interruptorlector
 
 import android.animation.ArgbEvaluator
 import android.app.Activity
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.database.ContentObserver
 import android.graphics.Color
@@ -38,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var explicacion: TextView
     private lateinit var avisoBateria: TextView
     private lateinit var botonBateria: Button
+    private lateinit var botonGuia: Button
+    private lateinit var seccionLector: View
     private lateinit var grupo: RadioGroup
     private lateinit var sinLectores: TextView
     private lateinit var opciones: OpcionesLector
@@ -47,6 +50,7 @@ class MainActivity : Activity() {
     private val bateria: AvisoBateria by lazy { AvisoBateria(this) }
     private val formaBoton = GradientDrawable()
     private val formaBateria = GradientDrawable()
+    private val formaGuia = GradientDrawable()
     private val mascaraBoton = GradientDrawable()
     private val focoBoton = GradientDrawable()
     private val evaluador = ArgbEvaluator()
@@ -59,6 +63,7 @@ class MainActivity : Activity() {
     private var habilitadoActual = true
     private var switchHabilitado = true
     private var activadoActual = false
+    private var faltaPreparar = false
     private var falloGestoPendiente = false
     private var falloRevivir = false
     private var reviviendo = false
@@ -87,6 +92,8 @@ class MainActivity : Activity() {
         explicacion = findViewById(R.id.explicacion)
         avisoBateria = findViewById(R.id.aviso_bateria)
         botonBateria = findViewById(R.id.boton_bateria)
+        botonGuia = findViewById(R.id.boton_guia)
+        seccionLector = findViewById(R.id.seccion_lector)
         grupo = findViewById(R.id.lectores)
         sinLectores = findViewById(R.id.sin_lectores)
         fondo = findViewById(R.id.fondo)
@@ -96,10 +103,17 @@ class MainActivity : Activity() {
             listOf(findViewById(R.id.tab_inicio), findViewById(R.id.tab_configuracion)),
         ) { mostrarPestaña(it) }
         prepararBoton()
-        formaBateria.apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = formaBoton.cornerRadius
+        for (forma in listOf(formaBateria, formaGuia)) {
+            forma.shape = GradientDrawable.RECTANGLE
+            forma.cornerRadius = formaBoton.cornerRadius
         }
+        botonGuia.background = formaGuia
+        botonGuia.visibility = if (CambioPorAndroid.disponible(Build.VERSION.SDK_INT)) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+        botonGuia.setOnClickListener { abrirGuia(PasoGuia.BIENVENIDA) }
         botonBateria.background = formaBateria
         botonBateria.setOnClickListener { bateria.pedir() }
         prepararInterruptor()
@@ -109,6 +123,11 @@ class MainActivity : Activity() {
         boton.setOnClickListener { alTocarBoton() }
         gesto.setOnCheckedChangeListener { _, activar ->
             if (actualizando) return@setOnCheckedChangeListener
+            if (!lectores.permisoConcedido()) {
+                if (activar) abrirGuia(PasoGuia.SERVICIO) else ServicioTeclas.apagarse()
+                refrescar()
+                return@setOnCheckedChangeListener
+            }
             val ok = if (activar) lectores.activarGesto() else lectores.desactivarGesto()
             falloGestoPendiente = !ok
             if (ok) falloRevivir = false
@@ -127,6 +146,17 @@ class MainActivity : Activity() {
         revividor.restaurarEstado(savedInstanceState?.getBoolean(CLAVE_REVIVIR) ?: false)
         revividor.programar()
         mostrarPestaña(pestaña)
+        if (savedInstanceState == null &&
+            PasosGuia.abrirSola(lectores.guiaVista(), Build.VERSION.SDK_INT)
+        ) {
+            abrirGuia(PasoGuia.BIENVENIDA)
+        }
+    }
+
+    private fun abrirGuia(paso: PasoGuia) {
+        startActivity(
+            Intent(this, GuiaActivity::class.java).putExtra(GuiaActivity.PASO, paso.name),
+        )
     }
 
     override fun onDestroy() {
@@ -196,15 +226,23 @@ class MainActivity : Activity() {
     }
 
     private fun alTocarBoton() {
+        if (faltaPreparar) {
+            abrirGuia(PasoGuia.BIENVENIDA)
+            return
+        }
         val anterior = activadoActual
         val teniaFoco = boton.hasFocus()
-        val cambio = lectores.cambiarLector()
+        lectores.cambiarLector { alCambiar(it, anterior, teniaFoco) }
+    }
+
+    private fun alCambiar(cambio: CambioLector, anterior: Boolean, teniaFoco: Boolean) {
+        if (isDestroyed) return
         if (cambio.logrado) {
             falloGestoPendiente = false
             falloRevivir = false
         }
         refrescar(falloBoton = !cambio.logrado)
-        if (activadoActual != anterior) {
+        if (cambio.logrado && cambio.encendidoFinal != anterior) {
             val confirmacion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 HapticFeedbackConstants.CONFIRM
             } else {
@@ -295,9 +333,14 @@ class MainActivity : Activity() {
             textoActual = texto
             textoEstado.text = texto
         }
-        val permisoVisible = if (actual.permiso) View.GONE else View.VISIBLE
-        avisoInicio.visibility = permisoVisible
-        avisoConfig.visibility = permisoVisible
+        val conGuia = CambioPorAndroid.disponible(Build.VERSION.SDK_INT)
+        val preparada = actual.medio != Medio.NINGUNO
+        faltaPreparar = !preparada && conGuia
+        for (aviso in listOf(avisoInicio, avisoConfig)) {
+            if (!preparada) aviso.setText(DecisionAviso.loQueFalta())
+            aviso.visibility = if (preparada) View.GONE else View.VISIBLE
+        }
+        seccionLector.visibility = if (actual.permiso) View.VISIBLE else View.GONE
         if (falloRevivir) {
             val mensaje = getString(R.string.revivir_fallo)
             if (falloGesto.text != mensaje) falloGesto.text = mensaje
@@ -311,20 +354,25 @@ class MainActivity : Activity() {
             falloGesto.visibility = View.GONE
         }
         val rotulo = getString(
-            if (actual.encendido) R.string.boton_apagar else R.string.boton_encender,
+            when {
+                faltaPreparar -> R.string.boton_preparar
+                actual.encendido -> R.string.boton_apagar
+                else -> R.string.boton_encender
+            },
         )
         if (rotulo != rotuloActual) {
             rotuloActual = rotulo
             boton.text = rotulo
         }
-        val habilitado = actual.permiso && actual.lector != null
+        val habilitado = faltaPreparar || preparada && actual.lector != null
         if (habilitado != habilitadoActual) {
             habilitadoActual = habilitado
             boton.isEnabled = habilitado
         }
-        if (actual.permiso != switchHabilitado) {
-            switchHabilitado = actual.permiso
-            gesto.isEnabled = actual.permiso
+        val activo = actual.permiso || conGuia
+        if (activo != switchHabilitado) {
+            switchHabilitado = activo
+            gesto.isEnabled = activo
         }
         actualizando = true
         gesto.isChecked = actual.gestoActivo
@@ -338,7 +386,6 @@ class MainActivity : Activity() {
             botonBateria.visibility = View.GONE
         }
         val marcado = actual.gestoActivo
-        val activo = actual.permiso
         gesto.trackDrawable = DibujosInterruptor.pista(this, theme, actual.encendido, marcado, activo)
         gesto.thumbDrawable = DibujosInterruptor.pulgar(this, theme, actual.encendido, marcado, activo)
         val objetivo = DibujosInterruptor.coloresDe(this, actual.encendido)
@@ -367,6 +414,8 @@ class MainActivity : Activity() {
         avisoBateria.setTextColor(colorTexto)
         botonBateria.setTextColor(if (habilitado) colorTextoBoton else colorTexto)
         formaBateria.setColor(if (habilitado) colorBoton else colorTexto)
+        botonGuia.setTextColor(colorTextoBoton)
+        formaGuia.setColor(colorBoton)
         tituloLector.setTextColor(colorTexto)
         falloGesto.setTextColor(colorTexto)
         sinLectores.setTextColor(colorTexto)

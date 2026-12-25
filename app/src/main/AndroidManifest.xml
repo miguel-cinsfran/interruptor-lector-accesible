@@ -34,6 +34,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".GuiaActivity"
+            android:exported="false"
+            android:label="@string/guia_nombre" />
+
         <service
             android:name=".ServicioTeclas"
             android:directBootAware="true"

@@ -33,11 +33,17 @@ class AvisoTest {
     }
 
     @Test
-    fun elFalloDiceSiFaltaElPermiso() {
-        assertEquals(listOf(R.string.voz_fallo), DecisionAviso.textosDelFallo(permiso = true))
+    fun elFalloDiceQueFaltaSegunElTelefono() {
+        for (medio in listOf(Medio.PERMISO, Medio.ANDROID)) {
+            assertEquals(listOf(R.string.voz_fallo), DecisionAviso.textosDelFallo(medio, 36))
+        }
+        assertEquals(
+            listOf(R.string.voz_fallo, R.string.falta_preparar),
+            DecisionAviso.textosDelFallo(Medio.NINGUNO, 31),
+        )
         assertEquals(
             listOf(R.string.voz_fallo, R.string.sin_permiso),
-            DecisionAviso.textosDelFallo(permiso = false),
+            DecisionAviso.textosDelFallo(Medio.NINGUNO, 30),
         )
     }
 

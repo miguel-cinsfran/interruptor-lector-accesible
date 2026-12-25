@@ -3,6 +3,7 @@ package com.miguelcinsfran.interruptorlector
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -75,6 +76,7 @@ class ServicioTeclas : AccessibilityService() {
         info.feedbackType = AccessibilityServiceInfo.FEEDBACK_HAPTIC
         serviceInfo = info
         conectado = true
+        instancia = this
         gesto.reiniciar()
         estado.limpiarTodo()
         aviso?.soltarSonido()
@@ -118,6 +120,7 @@ class ServicioTeclas : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         conectado = false
+        instancia = null
         estado.limpiarTodo()
         aviso?.soltarSonido()
         Lectores(this).reponerAtajoSiCorresponde()
@@ -125,8 +128,13 @@ class ServicioTeclas : AccessibilityService() {
     }
 
     private fun cambiarYAvisar() {
-        val cambio = Lectores(this).cambiarLector()
-        aviso?.avisar(DecisionAviso.decidir(cambio.logrado, cambio.encendidoFinal))
+        val lectores = Lectores(this)
+        val alTerminar = { cambio: CambioLector ->
+            if (cambio.logrado) probado = true
+            aviso?.avisar(DecisionAviso.decidir(cambio.logrado, cambio.encendidoFinal)) ?: Unit
+        }
+        if (lectores.loCambiaAndroidSolo()) lectores.esperarCambio(alTerminar = alTerminar)
+        else lectores.cambiarLector(alTerminar)
     }
 
     private fun programarSilencio() {
@@ -199,6 +207,7 @@ class ServicioTeclas : AccessibilityService() {
 
     override fun onDestroy() {
         conectado = false
+        instancia = null
         estado.limpiarTodo()
         aviso?.soltarSonido()
         aviso?.cerrar()
@@ -213,5 +222,23 @@ class ServicioTeclas : AccessibilityService() {
         @Volatile
         var conectado: Boolean = false
             private set
+
+        /** Si el gesto ya cambió el lector alguna vez desde que arrancó la aplicación. */
+        @Volatile
+        var probado: Boolean = false
+            private set
+
+        private var instancia: ServicioTeclas? = null
+
+        /** Pulsa el atajo de accesibilidad de Android, que cambia el lector asignado. */
+        fun pedirCambio(): Boolean =
+            CambioPorAndroid.disponible(Build.VERSION.SDK_INT) &&
+                instancia?.performGlobalAction(GLOBAL_ACTION_ACCESSIBILITY_BUTTON) == true
+
+        fun apagarse(): Boolean {
+            val servicio = instancia ?: return false
+            servicio.disableSelf()
+            return true
+        }
     }
 }
