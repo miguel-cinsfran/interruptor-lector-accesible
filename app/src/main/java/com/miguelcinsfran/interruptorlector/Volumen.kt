@@ -15,10 +15,17 @@ object Volumen {
         cambiaron(antes, ahora).associateWith { antes.getValue(it) }
 }
 
-object FotoVolumen {
-    fun decidir(
-        hayPendiente: Boolean,
-        nueva: Map<Int, Int>,
-        anterior: Map<Int, Int>?,
-    ): Map<Int, Int> = if (hayPendiente && !anterior.isNullOrEmpty()) anterior else nueva
+data class FotoVolumen(
+    val volumenes: Map<Int, Int> = emptyMap(),
+    val silenciados: Set<Int> = emptySet(),
+)
+
+object DecisionRepeticion {
+    fun porVolumen(cambios: Map<Int, Int>, terminado: Boolean): Boolean =
+        !terminado && cambios.isNotEmpty()
+}
+
+object DecisionSilencio {
+    fun hayQueDesilenciar(stream: Int, foto: FotoVolumen, ahoraSilenciado: Boolean): Boolean =
+        stream !in foto.silenciados && ahoraSilenciado
 }

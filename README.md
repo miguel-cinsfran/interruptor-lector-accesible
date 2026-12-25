@@ -42,6 +42,10 @@ da una sola vez, con la depuración USB activada:
     adb install interruptor-lector-accesible.apk
     adb shell pm grant com.miguelcinsfran.interruptorlector android.permission.WRITE_SECURE_SETTINGS
 
+Al activar el gesto por primera vez, Android pregunta si la aplicación puede
+seguir funcionando en segundo plano. Hay que aceptar: sin eso, algunos teléfonos
+la detienen y el gesto deja de responder.
+
 El permiso se conserva al reiniciar el teléfono y se pierde al desinstalar
 la aplicación. En los teléfonos Xiaomi, el segundo comando necesita que esté
 activada la opción *Depuración USB (Ajustes de seguridad)*.

@@ -41,7 +41,8 @@ class ServicioTeclas : AccessibilityService() {
                 finalizar(ahora = true)
                 return
             }
-            reponer(foto)
+            val cambios = reponer(foto)
+            if (DecisionRepeticion.porVolumen(cambios, estado.finalizado)) alRepetir()
             if (estado.formado && !estado.finalizado) {
                 manejador.postDelayed(this, Volumen.INTERVALO_MS)
             }
@@ -49,8 +50,6 @@ class ServicioTeclas : AccessibilityService() {
     }
 
     private val reponerFinal = Runnable {
-        estado.reposicionPendiente = false
-        estado.restaurarAlFallar = false
         estado.foto?.let(::reponer)
         estado.foto = null
         freno.cerrar()
@@ -94,10 +93,11 @@ class ServicioTeclas : AccessibilityService() {
         if (respuesta.reiniciado) finalizar(ahora = true)
         if (respuesta.cancelar) finalizar(ahora = true)
         if (respuesta.inicio) {
-            val nueva = if (respuesta.reiniciado) emptyMap() else fotoDeVolumen()
-            estado.foto = DecisionEstado.fotoAlEmpezar(
-                respuesta.reiniciado, estado.reposicionPendiente, estado.foto, nueva,
-            )
+            if (manejador.hasCallbacks(reponerFinal)) {
+                manejador.removeCallbacks(reponerFinal)
+                reponerFinal.run()
+            }
+            estado.foto = fotoDeVolumen()
             estado.inicio = ahora
             estado.finalizado = false
         }
@@ -110,11 +110,8 @@ class ServicioTeclas : AccessibilityService() {
             manejador.postDelayed(reponerCada, Volumen.INTERVALO_MS)
         }
         if (respuesta.sueltoTodo && !respuesta.reiniciado) {
-            if (estado.cumplido || estado.reposicionPendiente || estado.restaurarAlFallar) {
-                finalizar(ahora = false)
-            } else {
-                estado.foto = null
-            }
+            if (estado.cumplido) finalizar(ahora = false)
+            else estado.foto = null
         }
         return respuesta.consumir
     }
@@ -149,36 +146,55 @@ class ServicioTeclas : AccessibilityService() {
         else manejador.postDelayed(reponerFinal, Volumen.COLA_MS)
     }
 
-    private fun fotoDeVolumen(): Map<Int, Int> {
-        val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return emptyMap()
-        return Volumen.STREAMS.toList().mapNotNull { stream ->
-            val valor = try {
-                audio.getStreamVolume(stream)
+    private fun fotoDeVolumen(): FotoVolumen {
+        val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return FotoVolumen()
+        val volumenes = mutableMapOf<Int, Int>()
+        val silenciados = mutableSetOf<Int>()
+        for (stream in Volumen.STREAMS) {
+            try {
+                volumenes[stream] = audio.getStreamVolume(stream)
+                if (audio.isStreamMute(stream)) silenciados.add(stream)
             } catch (_: Exception) {
-                return@mapNotNull null
+                continue
             }
-            stream to valor
-        }.toMap()
+        }
+        return FotoVolumen(volumenes, silenciados)
     }
 
-    private fun reponer(foto: Map<Int, Int>) {
-        if (foto.isEmpty()) return
-        val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return
-        val actuales = Volumen.STREAMS.toList().mapNotNull { stream ->
-            val valor = try {
-                audio.getStreamVolume(stream)
+    private fun reponer(foto: FotoVolumen): Map<Int, Int> {
+        if (foto.volumenes.isEmpty()) return emptyMap()
+        val audio = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return emptyMap()
+        val actuales = mutableMapOf<Int, Int>()
+        for (stream in foto.volumenes.keys) {
+            try {
+                actuales[stream] = audio.getStreamVolume(stream)
             } catch (_: Exception) {
-                return@mapNotNull null
+                continue
             }
-            stream to valor
-        }.toMap()
-        for ((stream, valor) in Volumen.valoresAReponer(foto, actuales)) {
+        }
+        for (stream in foto.volumenes.keys) {
+            val silenciado = try {
+                audio.isStreamMute(stream)
+            } catch (_: Exception) {
+                continue
+            }
+            if (DecisionSilencio.hayQueDesilenciar(stream, foto, silenciado)) {
+                try {
+                    audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0)
+                } catch (_: Exception) {
+                    continue
+                }
+            }
+        }
+        val cambios = Volumen.valoresAReponer(foto.volumenes, actuales)
+        for ((stream, valor) in cambios) {
             try {
                 audio.setStreamVolume(stream, valor, 0)
             } catch (_: Exception) {
                 continue
             }
         }
+        return cambios
     }
 
     override fun onDestroy() {

@@ -143,6 +143,29 @@
                                 android:textSize="20sp" />
 
                             <TextView
+                                android:id="@+id/aviso_bateria"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto"
+                                android:text="@string/aviso_bateria"
+                                android:textSize="20sp"
+                                android:visibility="gone" />
+
+                            <Button
+                                android:id="@+id/boton_bateria"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/espacio_corto"
+                                android:elevation="0dp"
+                                android:minHeight="@dimen/alto_control"
+                                android:stateListAnimator="@null"
+                                android:text="@string/boton_bateria"
+                                android:textAllCaps="false"
+                                android:textFontWeight="500"
+                                android:textSize="20sp"
+                                android:visibility="gone" />
+
+                            <TextView
                                 android:id="@+id/titulo_lector"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"

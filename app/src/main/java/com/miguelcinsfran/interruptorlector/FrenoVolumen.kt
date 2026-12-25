@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 
 interface Freno {
     fun abrir()
@@ -12,7 +14,6 @@ interface Freno {
 
 object DecisionFreno {
     fun abrirSi(formado: Boolean): Boolean = formado
-    fun cerrarSi(cancelar: Boolean, vencido: Boolean): Boolean = cancelar || vencido
 }
 
 class FrenoVolumen(private val sesion: Freno) : Freno {
@@ -48,6 +49,7 @@ class SesionMediaVolumen(
             override fun onSetVolumeTo(volume: Int) {}
         }
         sesion = MediaSession(contexto, "Interruptor de lector").apply {
+            setCallback(object : MediaSession.Callback() {}, Handler(Looper.getMainLooper()))
             setPlaybackToRemote(proveedor)
             setPlaybackState(
                 PlaybackState.Builder()

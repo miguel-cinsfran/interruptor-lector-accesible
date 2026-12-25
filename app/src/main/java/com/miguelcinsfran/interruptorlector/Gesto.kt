@@ -13,17 +13,6 @@ object DecisionFin {
         cumplido && desdeUltimaRepeticionMs >= SILENCIO_MS
 }
 
-object DecisionEstado {
-    fun fotoAlEmpezar(
-        reiniciado: Boolean, pendiente: Boolean,
-        anterior: Map<Int, Int>?, nueva: Map<Int, Int>,
-    ): Map<Int, Int> = when {
-        reiniciado -> nueva
-        pendiente && !anterior.isNullOrEmpty() -> anterior
-        else -> nueva
-    }
-}
-
 data class RespuestaTecla(
     val consumir: Boolean = false,
     val inicio: Boolean = false,

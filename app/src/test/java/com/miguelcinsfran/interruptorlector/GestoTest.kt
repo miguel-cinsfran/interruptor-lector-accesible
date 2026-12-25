@@ -128,11 +128,6 @@ class GestoTest {
         val vencido = gesto.evento(arriba, true, 1000L + Volumen.TOPE_MS + 1)
         assertTrue(vencido.inicio)
         assertTrue(vencido.reiniciado)
-        val vieja = mapOf(3 to 9)
-        val nueva = mapOf(3 to 12)
-        assertEquals(nueva, DecisionEstado.fotoAlEmpezar(true, true, vieja, nueva))
-        assertEquals(nueva, DecisionEstado.fotoAlEmpezar(false, false, vieja, nueva))
-        assertEquals(vieja, DecisionEstado.fotoAlEmpezar(false, true, vieja, nueva))
     }
 
     @Test

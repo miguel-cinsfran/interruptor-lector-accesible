@@ -16,4 +16,6 @@
     <string name="rol_pestana">pestaña</string>
     <string name="titulo_lector">Lector que se enciende</string>
     <string name="revivir_fallo">No se pudo activar el gesto.</string>
+    <string name="aviso_bateria">El sistema puede detener el gesto para ahorrar batería.</string>
+    <string name="boton_bateria">Permitir en segundo plano</string>
 </resources>

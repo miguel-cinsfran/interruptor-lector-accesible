@@ -7,12 +7,10 @@ class EstadoTeclas(
     private val freno: Freno,
     private val tareas: List<Runnable>,
 ) {
-    var foto: Map<Int, Int>? = null
+    var foto: FotoVolumen? = null
     var inicio = 0L
     var formado = false
     var cumplido = false
-    var reposicionPendiente = false
-    var restaurarAlFallar = false
     var finalizado = false
 
     fun limpiarTemporizadores() {
@@ -25,8 +23,6 @@ class EstadoTeclas(
         foto = null
         formado = false
         cumplido = false
-        reposicionPendiente = false
-        restaurarAlFallar = false
         finalizado = true
     }
 }

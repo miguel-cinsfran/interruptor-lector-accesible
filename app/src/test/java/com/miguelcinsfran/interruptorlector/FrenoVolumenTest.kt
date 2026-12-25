@@ -3,6 +3,8 @@ package com.miguelcinsfran.interruptorlector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import java.io.File
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FrenoVolumenTest {
@@ -20,10 +22,19 @@ class FrenoVolumenTest {
     }
 
     @Test
-    fun elFrenoSeCierraAlCancelarOAlVencer() {
-        assertTrue(DecisionFreno.cerrarSi(cancelar = true, vencido = false))
-        assertTrue(DecisionFreno.cerrarSi(cancelar = false, vencido = true))
-        assertFalse(DecisionFreno.cerrarSi(cancelar = false, vencido = false))
+    fun laSesionRegistraCallbackConElHandlerPrincipal() {
+        var directorio = File(".").absoluteFile
+        while (directorio.parentFile != null && !File(directorio, "app/src/main/res").isDirectory) {
+            directorio = directorio.parentFile!!
+        }
+        val codigo = File(
+            directorio,
+            "app/src/main/java/com/miguelcinsfran/interruptorlector/FrenoVolumen.kt",
+        ).readText()
+        assertTrue(
+            "sin setCallback no llega onAdjustVolume",
+            Regex("""setCallback\([\s\S]*?Handler\(""").containsMatchIn(codigo),
+        )
     }
 
     @Test

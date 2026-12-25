@@ -1,6 +1,7 @@
 package com.miguelcinsfran.interruptorlector
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,11 +49,18 @@ class VolumenTest {
     }
 
     @Test
-    fun nuevaRepeticionConservaLaFotoVerdadera() {
-        val verdadera = mapOf(3 to 9, 2 to 5)
-        val alterada = mapOf(3 to 15, 2 to 8)
-        assertEquals(verdadera, FotoVolumen.decidir(true, alterada, verdadera))
-        assertEquals(alterada, FotoVolumen.decidir(false, alterada, verdadera))
-        assertEquals(alterada, FotoVolumen.decidir(true, alterada, null))
+    fun unCambioDeVolumenCuentaComoRepeticionMientrasNoTermino() {
+        assertTrue(DecisionRepeticion.porVolumen(mapOf(3 to 9), terminado = false))
+        assertFalse(DecisionRepeticion.porVolumen(emptyMap(), terminado = false))
+        assertFalse(DecisionRepeticion.porVolumen(mapOf(3 to 9), terminado = true))
     }
+
+    @Test
+    fun seDesilenciaSoloUnStreamQueAntesNoEstabaSilenciado() {
+        val foto = FotoVolumen(foto, setOf(2))
+        assertTrue(DecisionSilencio.hayQueDesilenciar(3, foto, ahoraSilenciado = true))
+        assertFalse(DecisionSilencio.hayQueDesilenciar(2, foto, ahoraSilenciado = true))
+        assertFalse(DecisionSilencio.hayQueDesilenciar(3, foto, ahoraSilenciado = false))
+    }
+
 }

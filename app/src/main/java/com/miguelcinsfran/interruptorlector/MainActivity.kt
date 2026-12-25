@@ -36,13 +36,17 @@ class MainActivity : Activity() {
     private lateinit var falloGesto: TextView
     private lateinit var tituloLector: TextView
     private lateinit var explicacion: TextView
+    private lateinit var avisoBateria: TextView
+    private lateinit var botonBateria: Button
     private lateinit var grupo: RadioGroup
     private lateinit var sinLectores: TextView
     private lateinit var opciones: OpcionesLector
     private lateinit var fondo: FondoEstado
     private lateinit var ondaBoton: RippleDrawable
     private val lectores: Lectores by lazy { Lectores(this) }
+    private val bateria: AvisoBateria by lazy { AvisoBateria(this) }
     private val formaBoton = GradientDrawable()
+    private val formaBateria = GradientDrawable()
     private val mascaraBoton = GradientDrawable()
     private val focoBoton = GradientDrawable()
     private val evaluador = ArgbEvaluator()
@@ -81,6 +85,8 @@ class MainActivity : Activity() {
         falloGesto = findViewById(R.id.fallo_gesto)
         tituloLector = findViewById(R.id.titulo_lector)
         explicacion = findViewById(R.id.explicacion)
+        avisoBateria = findViewById(R.id.aviso_bateria)
+        botonBateria = findViewById(R.id.boton_bateria)
         grupo = findViewById(R.id.lectores)
         sinLectores = findViewById(R.id.sin_lectores)
         fondo = findViewById(R.id.fondo)
@@ -90,6 +96,12 @@ class MainActivity : Activity() {
             listOf(findViewById(R.id.tab_inicio), findViewById(R.id.tab_configuracion)),
         ) { mostrarPestaña(it) }
         prepararBoton()
+        formaBateria.apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = formaBoton.cornerRadius
+        }
+        botonBateria.background = formaBateria
+        botonBateria.setOnClickListener { bateria.pedir() }
         prepararInterruptor()
         MargenesPantalla.preparar(raiz, contenido, findViewById(R.id.barra))
         prepararGrupo()
@@ -100,6 +112,7 @@ class MainActivity : Activity() {
             val ok = if (activar) lectores.activarGesto() else lectores.desactivarGesto()
             falloGestoPendiente = !ok
             if (ok) falloRevivir = false
+            if (ok && DecisionBateria.pedir(activar, bateria.exento())) bateria.pedir()
             refrescar()
         }
         if (Build.VERSION.SDK_INT >= 33) {
@@ -316,6 +329,14 @@ class MainActivity : Activity() {
         actualizando = true
         gesto.isChecked = actual.gestoActivo
         actualizando = false
+        if (DecisionBateria.mostrar(actual.gestoActivo, bateria.exento())) {
+            avisoBateria.visibility = View.VISIBLE
+            botonBateria.visibility = View.VISIBLE
+        } else {
+            if (botonBateria.hasFocus()) gesto.requestFocus()
+            avisoBateria.visibility = View.GONE
+            botonBateria.visibility = View.GONE
+        }
         val marcado = actual.gestoActivo
         val activo = actual.permiso
         gesto.trackDrawable = DibujosInterruptor.pista(this, theme, actual.encendido, marcado, activo)
@@ -343,6 +364,9 @@ class MainActivity : Activity() {
         avisoInicio.setTextColor(colorTexto)
         avisoConfig.setTextColor(colorTexto)
         explicacion.setTextColor(colorTexto)
+        avisoBateria.setTextColor(colorTexto)
+        botonBateria.setTextColor(if (habilitado) colorTextoBoton else colorTexto)
+        formaBateria.setColor(if (habilitado) colorBoton else colorTexto)
         tituloLector.setTextColor(colorTexto)
         falloGesto.setTextColor(colorTexto)
         sinLectores.setTextColor(colorTexto)
