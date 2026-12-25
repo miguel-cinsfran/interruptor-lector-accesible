@@ -7,29 +7,19 @@ import org.junit.Test
 import java.io.File
 
 private val CLARO = listOf(
-    "fondo_activado" to "FFC94A",
-    "disco_activado" to "F2703D",
-    "texto_activado" to "2B1D00",
-    "boton_activado" to "2B1D00",
-    "texto_boton_activado" to "FFE9BE",
-    "fondo_desactivado" to "12343B",
-    "disco_desactivado" to "2A6470",
-    "texto_desactivado" to "F3EFE0",
-    "boton_desactivado" to "FFC94A",
-    "texto_boton_desactivado" to "12343B",
+    "fondo_activado" to "FFC94A", "disco_activado" to "F2703D",
+    "texto_activado" to "2B1D00", "boton_activado" to "2B1D00",
+    "texto_boton_activado" to "FFE9BE", "fondo_desactivado" to "12343B",
+    "disco_desactivado" to "2A6470", "texto_desactivado" to "F3EFE0",
+    "boton_desactivado" to "FFC94A", "texto_boton_desactivado" to "12343B",
 )
 
 private val OSCURO = listOf(
-    "fondo_activado" to "3A2600",
-    "disco_activado" to "7A5000",
-    "texto_activado" to "FFE9BE",
-    "boton_activado" to "FFB938",
-    "texto_boton_activado" to "2B1D00",
-    "fondo_desactivado" to "0B1E22",
-    "disco_desactivado" to "1F505A",
-    "texto_desactivado" to "DCE7E6",
-    "boton_desactivado" to "E5B143",
-    "texto_boton_desactivado" to "0B1E22",
+    "fondo_activado" to "3A2600", "disco_activado" to "7A5000",
+    "texto_activado" to "FFE9BE", "boton_activado" to "FFB938",
+    "texto_boton_activado" to "2B1D00", "fondo_desactivado" to "0B1E22",
+    "disco_desactivado" to "1F505A", "texto_desactivado" to "DCE7E6",
+    "boton_desactivado" to "E5B143", "texto_boton_desactivado" to "0B1E22",
 )
 
 private data class ReglaColor(val activo: Boolean?, val marcado: Boolean?, val color: String)
@@ -38,20 +28,13 @@ private const val STATE_ENABLED = 16842910
 private const val STATE_CHECKED = 16842912
 
 private data class Margen(
-    val izquierda: Int,
-    val derecha: Int,
-    val arriba: Int,
-    val abajo: Int,
-    val anchoLimites: Int,
-    val altoLimites: Int,
+    val izquierda: Int, val derecha: Int, val arriba: Int, val abajo: Int,
+    val anchoLimites: Int, val altoLimites: Int,
 )
 
 private fun luminosidad(color: String): Double {
-    val componentes = listOf(0, 2, 4).map {
-        color.substring(it, it + 2).toInt(16) / 255.0
-    }.map {
-        if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4)
-    }
+    val componentes = listOf(0, 2, 4).map { color.substring(it, it + 2).toInt(16) / 255.0 }
+        .map { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
     return 0.2126 * componentes[0] + 0.7152 * componentes[1] + 0.0722 * componentes[2]
 }
 
@@ -63,9 +46,7 @@ private fun contraste(primero: String, segundo: String): Double {
 
 private fun raiz(): File {
     var directorio = File(".").absoluteFile
-    while (directorio.parentFile != null &&
-        !File(directorio, "app/src/main/res").isDirectory
-    ) {
+    while (directorio.parentFile != null && !File(directorio, "app/src/main/res").isDirectory) {
         directorio = directorio.parentFile!!
     }
     return directorio
@@ -84,10 +65,8 @@ private fun dibujo(nombre: String): String {
     val archivo = File(raiz(), "app/src/main/res/drawable/$nombre.xml")
     assertTrue("Falta $archivo", archivo.isFile)
     val texto = archivo.readText()
-    assertFalse(
-        "$nombre no puede aplicar transparencia",
-        Regex("""android:alpha|#[0-9A-Fa-f]{8}\b""").containsMatchIn(texto),
-    )
+    assertFalse("$nombre no puede aplicar transparencia",
+        Regex("""android:alpha|#[0-9A-Fa-f]{8}\b""").containsMatchIn(texto))
     return texto
 }
 

@@ -3,10 +3,8 @@ package com.miguelcinsfran.interruptorlector
 import android.animation.ArgbEvaluator
 import android.app.Activity
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.Color
-import android.graphics.Insets
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
@@ -17,8 +15,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.RadioGroup
@@ -102,7 +98,7 @@ class MainActivity : Activity() {
         ) { mostrarPestaña(it) }
         prepararBoton()
         prepararInterruptor()
-        prepararMargenes()
+        MargenesPantalla.preparar(raiz, contenido, findViewById(R.id.barra))
         prepararGrupo()
         opciones = OpcionesLector(grupo, sinLectores) { lectores.elegirLector(it) }
         boton.setOnClickListener { alTocarBoton() }
@@ -236,36 +232,6 @@ class MainActivity : Activity() {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun prepararMargenes() {
-        val margen = resources.getDimensionPixelSize(R.dimen.margen)
-        val corto = resources.getDimensionPixelSize(R.dimen.espacio_corto)
-        raiz.setOnApplyWindowInsetsListener { _, insets ->
-            val bordes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsetsIgnoringVisibility(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
-                )
-            } else {
-                val recorte = insets.displayCutout
-                Insets.of(
-                    maxOf(insets.systemWindowInsetLeft, recorte?.safeInsetLeft ?: 0),
-                    maxOf(insets.systemWindowInsetTop, recorte?.safeInsetTop ?: 0),
-                    maxOf(insets.systemWindowInsetRight, recorte?.safeInsetRight ?: 0),
-                    maxOf(insets.systemWindowInsetBottom, recorte?.safeInsetBottom ?: 0),
-                )
-            }
-            contenido.setPadding(
-                margen + bordes.left, margen + bordes.top,
-                margen + bordes.right, margen,
-            )
-            findViewById<View>(R.id.barra).setPadding(
-                margen + bordes.left, corto,
-                margen + bordes.right, margen + bordes.bottom,
-            )
-            insets
-        }
-    }
-
     private fun registrarObservador() {
         val nuevo = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -339,7 +305,7 @@ class MainActivity : Activity() {
         activadoActual = actual.encendido
         ondaBoton.setColor(ColorStateList.valueOf(Color.argb(64,
             Color.red(objetivo[2]), Color.green(objetivo[2]), Color.blue(objetivo[2]))))
-        ajustarIconos(actual.encendido)
+        MargenesPantalla.ajustarIconos(this, actual.encendido)
     }
 
     private fun pintar(avance: Float, objetivo: IntArray, habilitado: Boolean) {
@@ -359,27 +325,6 @@ class MainActivity : Activity() {
         focoBoton.setStroke(contornoFoco, if (habilitado) colorTextoBoton else colorTexto)
         barra.pintar(colorTexto, colorBoton, colorTextoBoton)
         opciones.pintar(colorTexto)
-    }
-
-    private fun ajustarIconos(activado: Boolean) {
-        val claro = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_NO
-        val oscuros = claro && activado
-        val apariencia = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.setSystemBarsAppearance(
-                if (oscuros) apariencia else 0,
-                apariencia,
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = if (oscuros) {
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-            } else {
-                0
-            }
-        }
     }
 
     private fun construirTexto(actual: EstadoLector, fallo: Boolean): String {
