@@ -21,6 +21,10 @@ object DecisionAviso {
         encendido -> AvisoDecidido(1, 1, false)
         else -> AvisoDecidido(2, 2, false)
     }
+
+    fun textosDelFallo(permiso: Boolean): List<Int> =
+        if (permiso) listOf(R.string.voz_fallo)
+        else listOf(R.string.voz_fallo, R.string.sin_permiso)
 }
 
 class Aviso(private val contexto: Context) {
@@ -62,7 +66,10 @@ class Aviso(private val contexto: Context) {
     fun avisar(decidido: AvisoDecidido) {
         if (decidido.pulsos > 0) vibrar(decidido.pulsos)
         if (decidido.golpes > 0) sonar(decidido.golpes)
-        if (decidido.hablar) hablar(contexto.getString(R.string.voz_fallo))
+        if (decidido.hablar) {
+            val textos = DecisionAviso.textosDelFallo(Lectores(contexto).permisoConcedido())
+            hablar(textos.joinToString(". ") { contexto.getString(it) })
+        }
     }
 
     private fun sonar(golpes: Int) {

@@ -24,7 +24,8 @@ otra, y mantener las dos hasta que suene el aviso. El gesto funciona también
 con el teléfono bloqueado, siempre que la pantalla esté encendida. El teléfono
 vibra una vez y suena un golpe si el lector se enciende, y vibra dos veces y
 suena dos golpes si se apaga. La aplicación solo habla cuando no pudo
-cambiarlo, para no encimarse con el lector.
+cambiarlo, para no encimarse con el lector, y dice si la causa es que falta el
+permiso.
 
 Mientras el gesto está activado, reemplaza al atajo de accesibilidad de
 Android; al desactivarlo, ese atajo vuelve como estaba. El volumen queda igual
@@ -51,6 +52,10 @@ la detienen y el gesto deja de responder.
 El permiso se conserva al reiniciar el teléfono y se pierde al desinstalar
 la aplicación. En los teléfonos Xiaomi, el segundo comando necesita que esté
 activada la opción *Depuración USB (Ajustes de seguridad)*.
+
+También se pierde, aunque es raro, si Android deshace por su cuenta una
+actualización del sistema de Google Play instalada antes de darlo. En ese caso
+se da otra vez con el mismo comando, sin reinstalar nada.
 
 ## Teléfonos probados
 

@@ -33,6 +33,15 @@ class AvisoTest {
     }
 
     @Test
+    fun elFalloDiceSiFaltaElPermiso() {
+        assertEquals(listOf(R.string.voz_fallo), DecisionAviso.textosDelFallo(permiso = true))
+        assertEquals(
+            listOf(R.string.voz_fallo, R.string.sin_permiso),
+            DecisionAviso.textosDelFallo(permiso = false),
+        )
+    }
+
+    @Test
     fun decisionNoLlevaTextoPropio() {
         val codigo = File(
             raizAviso(), "app/src/main/java/com/miguelcinsfran/interruptorlector/Aviso.kt",
