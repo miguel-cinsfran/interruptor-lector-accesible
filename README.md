@@ -3,12 +3,25 @@
 Aplicación de Android que enciende o apaga el lector de pantalla con un
 botón o manteniendo apretadas las dos teclas de volumen un momento.
 
-Nació de una falla concreta. En un Redmi Note 14 Pro, las llamadas y los
-mensajes dejaban de sonar a las pocas horas de reiniciar y el teléfono solo
-vibraba. La causa era el atajo de accesibilidad de Android: cada vez que se
-usa, toca un aviso y no lo cierra. Con unas decenas de usos se llena el cupo
-de sonidos del sistema. Esta aplicación hace lo mismo que ese atajo sin
-dejar nada abierto.
+## Por qué nació
+
+En un Redmi Note 14 Pro, las llamadas y los mensajes dejaban de sonar unas horas
+después de reiniciar. El teléfono solo vibraba, aunque el volumen estaba alto y
+no estaba en silencio. Al reiniciarlo volvía el sonido, y al rato se perdía otra
+vez.
+
+La causa era el atajo de accesibilidad de Android, el de mantener apretadas las
+dos teclas de volumen. Cada vez que enciende o apaga el lector toca un aviso, y
+ese sonido queda abierto aunque ya no se oiga. El sistema admite una cantidad
+limitada de sonidos abiertos. Quien usa el atajo muchas veces por día llena ese
+cupo, y a partir de ahí el teléfono no puede tocar ni el tono de llamada. En ese
+Redmi había 97 avisos abiertos.
+
+El código de Android que toca el aviso y no lo cierra es común a todas las
+marcas, así que puede pasar en otros teléfonos. Solo se comprobó en ese Xiaomi,
+con HyperOS 3.
+
+Esta aplicación hace lo mismo que el atajo, pero cierra los sonidos que usa.
 
 ## Cómo funciona
 
