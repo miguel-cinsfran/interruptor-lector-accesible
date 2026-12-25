@@ -48,12 +48,27 @@ class AvisoTest {
     }
 
     @Test
-    fun cargaSoloConExitoYRegistraSiNoSono() {
-        val codigo = File(
-            raizAviso(), "app/src/main/java/com/miguelcinsfran/interruptorlector/Aviso.kt",
-        ).readText()
-        assertTrue("solo cuenta estado 0", "estado == 0" in codigo)
-        assertTrue("si play devuelve 0 se registra", "Log.w" in codigo)
+    fun laMuestraUnoConEstadoCeroQuedaListaYNoLaCero() {
+        val registro = RegistroCargas()
+        assertTrue(registro.cargada(Unit, 1, 0))
+        assertTrue(registro.estaLista(1))
+        assertFalse(registro.estaLista(0))
+    }
+
+    @Test
+    fun unaCargaConEstadoDistintoDeCeroNoDejaNadaListo() {
+        val registro = RegistroCargas()
+        assertFalse(registro.cargada(Unit, 1, -1))
+        assertFalse(registro.estaLista(1))
+        assertFalse(registro.estaLista(0))
+    }
+
+    @Test
+    fun laMuestraDosConEstadoCeroQuedaLista() {
+        val registro = RegistroCargas()
+        assertTrue(registro.cargada(Unit, 2, 0))
+        assertTrue(registro.estaLista(2))
+        assertFalse(registro.estaLista(1))
     }
 
     @Test

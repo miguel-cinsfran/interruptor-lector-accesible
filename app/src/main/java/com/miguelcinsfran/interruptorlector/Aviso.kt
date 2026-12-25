@@ -31,7 +31,7 @@ class Aviso(private val contexto: Context) {
     private var sonido: SoundPool? = null
     private var idUno = 0
     private var idDos = 0
-    private val cargados = mutableSetOf<Int>()
+    private val registro = RegistroCargas()
 
     fun cargarSonido() {
         if (sonido != null) return
@@ -40,8 +40,12 @@ class Aviso(private val contexto: Context) {
             .build()
         val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(atributos).build()
         sonido = pool
-        pool.setOnLoadCompleteListener { _, estado, id ->
-            if (estado == 0) manejador.post { cargados.add(id) }
+        pool.setOnLoadCompleteListener { sonidoPool, muestra, estado ->
+            manejador.post {
+                if (!registro.cargada(sonidoPool, muestra, estado)) {
+                    Log.w("Aviso", "No se cargó la muestra $muestra: estado $estado")
+                }
+            }
         }
         idUno = pool.load(contexto, R.raw.gong_uno, 1)
         idDos = pool.load(contexto, R.raw.gong_dos, 1)
@@ -50,7 +54,7 @@ class Aviso(private val contexto: Context) {
     fun soltarSonido() {
         sonido?.release()
         sonido = null
-        cargados.clear()
+        registro.limpiar()
         idUno = 0
         idDos = 0
     }
@@ -64,7 +68,10 @@ class Aviso(private val contexto: Context) {
     private fun sonar(golpes: Int) {
         val id = if (golpes == 1) idUno else idDos
         val pool = sonido
-        if (id == 0 || pool == null || id !in cargados) return
+        if (id == 0 || pool == null || !registro.estaLista(id)) {
+            Log.w("Aviso", "No sonó: muestra $id sin cargar o SoundPool ausente")
+            return
+        }
         manejador.post {
             if (pool.play(id, 1f, 1f, 1, 0, 1f) == 0) {
                 Log.w("Aviso", "No sonó el golpe del aviso")

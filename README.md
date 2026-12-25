@@ -19,7 +19,8 @@ La aplicación tiene dos pestañas:
   qué lector se enciende, entre los instalados. Elegir uno no enciende ni
   apaga nada en ese momento.
 
-El gesto funciona también con el teléfono bloqueado. El teléfono vibra una
+El gesto funciona también con el teléfono bloqueado, siempre que la pantalla
+esté encendida. El teléfono vibra una
 vez y suena un golpe si el lector se enciende, y vibra dos veces y suena dos
 golpes si se apaga. La aplicación solo habla
 cuando no pudo cambiarlo, para no encimarse con el lector.
